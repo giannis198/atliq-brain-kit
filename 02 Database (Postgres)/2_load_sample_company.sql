@@ -107,7 +107,7 @@ on conflict (source) do nothing;
 
 
 -- 8. Extra safety: make the v_sales view follow Row Level Security,
---    so the public Supabase key can't read sales through it. brain_reader keeps access.
+--    so only roles with explicit grants can read sales through it. brain_reader keeps access.
 alter view v_sales set (security_invoker = true);
 
 -- 9. Check: you should see 45486 / 11 / 15 / 32 / 8538139

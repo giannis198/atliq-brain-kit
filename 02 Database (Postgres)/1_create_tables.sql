@@ -1,15 +1,17 @@
 -- =====================================================================
--- AtliQ Second Brain: Supabase schema
--- Run once in Supabase > SQL Editor > New query. Then import the 4 CSVs from
--- "sales data (CSV)" through the Table Editor, then run 2_load_sample_company.sql.
--- Full steps: START HERE - Complete Setup Guide.html, step 3.
+-- AtliQ Second Brain: Postgres schema (pgvector)
+-- Run once against the local Postgres container:
+--   docker compose exec postgres psql -U $POSTGRES_USER -d $POSTGRES_DB -f /path/to/1_create_tables.sql
+-- Or via any Postgres client connected to localhost:5432.
+-- Then import the 4 CSVs from "sales data (CSV)" via COPY or pgAdmin,
+-- then run 2_load_sample_company.sql.
 -- Safe to re-run: everything uses "if not exists" or "or replace".
 -- =====================================================================
 
 create extension if not exists vector;
 
 -- ---------------------------------------------------------------------
--- 1. MEMORY: knowledge chunks (used by n8n's Supabase Vector Store node)
+-- 1. MEMORY: knowledge chunks (used by n8n's Postgres Vector Store node)
 --    The node expects exactly: id, content, metadata, embedding.
 --    The embedding column has no fixed size on purpose, so Gemini (768 or
 --    3072 dims) or any other embedding model works without schema edits.
@@ -227,9 +229,9 @@ left join dim_market m on m.market = c.market;
 
 -- ---------------------------------------------------------------------
 -- 9. SECURITY
---    a) Row level security ON for every table, so the public anon key
---       can read nothing through the Supabase API.
---       n8n's Supabase nodes use the service_role key, which bypasses RLS.
+--    a) Row level security ON for every table, so only explicit grants
+--       allow reads. n8n's admin Postgres credential bypasses RLS
+--       (table owner), while brain_reader is subject to RLS policies.
 --    b) brain_reader: the ONLY database user the AI agent's SQL tool gets.
 --       Read-only, sales tables only, 5 second timeout.
 -- ---------------------------------------------------------------------

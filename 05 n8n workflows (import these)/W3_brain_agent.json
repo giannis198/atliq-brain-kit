@@ -140,7 +140,7 @@
       "credentials": {
         "postgres": {
           "id": "na1ds0FodTNO3cHs",
-          "name": "Supabase Postgres brain_reader (read-only)"
+          "name": "Postgres brain_reader (read-only)"
         }
       }
     },

@@ -44,7 +44,7 @@
       "credentials": {
         "postgres": {
           "id": "uGNk9z8FSgJaZrmj",
-          "name": "Supabase Postgres (admin)"
+          "name": "Postgres (admin)"
         }
       }
     },
@@ -69,7 +69,7 @@
       "credentials": {
         "postgres": {
           "id": "uGNk9z8FSgJaZrmj",
-          "name": "Supabase Postgres (admin)"
+          "name": "Postgres (admin)"
         }
       }
     },

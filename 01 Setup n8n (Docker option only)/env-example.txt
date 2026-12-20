@@ -1,5 +1,6 @@
 # Copy to .env (never share this file)
-# Long random string. Keep it safe: n8n encrypts saved credentials with it.
+
+# n8n: long random string. n8n encrypts saved credentials with it.
 # Make one in PowerShell:  -join (1..48 | % { '{0:x}' -f (Get-Random -Maximum 16) })
 N8N_ENCRYPTION_KEY=
 
@@ -9,3 +10,8 @@ DOMAIN=
 # Cloudflare Dashboard > Zero Trust > Networks > Tunnels > Create a tunnel
 # > copy the tunnel token from the generated docker run command
 CLOUDFLARE_TUNNEL_TOKEN=
+
+# Local Postgres (pgvector) — used by both n8n workflows and the SQL setup scripts
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=
+POSTGRES_DB=atliq_brain

@@ -34,29 +34,28 @@
         },
         "prompt": "={{ $json.query }}",
         "options": {
-          "metadata": {
-            "metadataValues": [
-              {
-                "name": "role",
-                "value": "={{ $json.role }}"
-              }
-            ]
+          "columnNames": {
+            "idColumnName": "id",
+            "contentColumnName": "content",
+            "metadataColumnName": "metadata",
+            "embeddingColumnName": "embedding"
           }
-        }
+        },
+        "topK": 20
       },
       "id": "6365d9cc-7747-5cd5-bc3e-4e7502b1846e",
       "name": "Search what this person can see",
-      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
-      "typeVersion": 1.3,
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePostgres",
+      "typeVersion": 1.1,
       "position": [
         240,
         304
       ],
       "alwaysOutputData": true,
       "credentials": {
-        "supabaseApi": {
-          "id": "o75Q9ggvQkO6bksV",
-          "name": "Supabase API (service role)"
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres (admin)"
         }
       }
     },
@@ -79,7 +78,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// n8n Code node · W2s Search memory · \"Collect allowed\"\n// Mode: Run Once for All Items\n// Input: results of the search FILTERED by the asker's role.\n// Output: one item { allowed: [...] } so the next search runs once.\nconst allowed = [];\nfor (const it of $input.all()) {\n  const d = it.json.document;\n  if (!d) continue;                        // search returned nothing\n  const m = d.metadata || {};\n  allowed.push({\n    key: (m.source_id || '') + '|' + d.pageContent.slice(0, 80),\n    title: m.title, url: m.url, doc_type: m.doc_type, updated_at: m.updated_at,\n    department: m.department, text: d.pageContent, score: it.json.score,\n  });\n}\nreturn [{ json: { allowed } }];\n"
+        "jsCode": "// n8n Code node · W2s Search memory · \"Collect allowed\"\n// Input: unfiltered vector search results (topK=20).\n// Filter by the asker's role (readers field), keep top 8 by score.\n// Output: one item { allowed: [...] }.\nconst role = $('When called by the agent').first().json.role;\nconst allowed = [];\nfor (const it of $input.all()) {\n  const d = it.json.document;\n  if (!d) continue;\n  const m = d.metadata || {};\n  const readers = String(m.readers || '').split(',').map(s => s.trim());\n  if (readers.includes('all') || readers.includes(role)) {\n    allowed.push({\n      key: (m.source_id || '') + '|' + d.pageContent.slice(0, 80),\n      title: m.title, url: m.url, doc_type: m.doc_type, updated_at: m.updated_at,\n      department: m.department, text: d.pageContent, score: it.json.score,\n    });\n  }\n}\nallowed.sort((a, b) => b.score - a.score);\nreturn [{ json: { allowed: allowed.slice(0, 8) } }];\n"
       },
       "id": "b5225661-d56f-5e4f-bec0-a22b9e42a433",
       "name": "Collect allowed",
@@ -101,21 +100,28 @@
         },
         "prompt": "={{ $('When called by the agent').first().json.query }}",
         "topK": 6,
-        "options": {}
+        "options": {
+          "columnNames": {
+            "idColumnName": "id",
+            "contentColumnName": "content",
+            "metadataColumnName": "metadata",
+            "embeddingColumnName": "embedding"
+          }
+        }
       },
       "id": "c25136b8-d3f1-59e8-8b60-212be1479111",
       "name": "Search everything (count only)",
-      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
-      "typeVersion": 1.3,
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePostgres",
+      "typeVersion": 1.1,
       "position": [
         720,
         304
       ],
       "alwaysOutputData": true,
       "credentials": {
-        "supabaseApi": {
-          "id": "o75Q9ggvQkO6bksV",
-          "name": "Supabase API (service role)"
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres (admin)"
         }
       }
     },
