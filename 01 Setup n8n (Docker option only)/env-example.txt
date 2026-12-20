@@ -3,8 +3,9 @@
 # Make one in PowerShell:  -join (1..48 | % { '{0:x}' -f (Get-Random -Maximum 16) })
 N8N_ENCRYPTION_KEY=
 
-# ngrok dashboard > Getting Started > Your Authtoken
-NGROK_AUTHTOKEN=
+# Your domain (e.g. brain.example.com) — must point to Cloudflare DNS
+DOMAIN=
 
-# ngrok dashboard > Domains (your free dev domain), without https://
-NGROK_DOMAIN=your-name.ngrok-free.dev
+# Cloudflare Dashboard > Zero Trust > Networks > Tunnels > Create a tunnel
+# > copy the tunnel token from the generated docker run command
+CLOUDFLARE_TUNNEL_TOKEN=
