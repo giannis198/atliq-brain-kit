@@ -185,7 +185,7 @@
     },
     {
       "parameters": {
-        "content": "## The brain\nOne agent, used by Slack (W2), the Claude app via MCP (W5) and the nightly check (W6b).\n- Claude is the model. Free option: delete the Claude node, enable the Groq node and connect it.\n- Tool 1 searches memory with the asker's role (fixed by the workflow).\n- Tool 2 runs read-only SQL as `brain_reader`.\n- Tool 3 (two-way MCP): web search through Tavily's MCP server. Set it to include only the search tool.\n- Reads the asker's soul file to shape tone and depth.\n- Replies `[NO_ANSWER] department=x` when it doesn't know.\n\n**On camera (Build 4) this agent is built from scratch; web_research is added in Build 6.**",
+        "content": "## The brain\nOne agent, used by Slack (W2), an AI app via MCP (W5) and the nightly check (W6b).\n- The LLM is configurable (default: claude-sonnet-5). Free option: delete the Claude node, enable the Groq node and connect it.\n- Tool 1 searches memory with the asker's role (fixed by the workflow).\n- Tool 2 runs read-only SQL as `brain_reader`.\n- Tool 3 (two-way MCP): web search through Tavily's MCP server. Set it to include only the search tool.\n- Reads the asker's soul file to shape tone and depth.\n- Replies `[NO_ANSWER] department=x` when it doesn't know.\n\n**On camera (Build 4) this agent is built from scratch; web_research is added in Build 6.**",
         "height": 256,
         "width": 1064,
         "color": 5

@@ -1,4 +1,4 @@
-In my n8n, build a new workflow named "W4c Friday gap report (by Claude)":
+In my n8n, build a new workflow named "W4c Friday gap report":
 every Friday at 4 pm (Asia/Kolkata), read the last 7 days from the Postgres table unanswered_questions (columns: question, department, status, answered_by, asked_at), write a short summary of which questions are still open and which an owner has answered, grouped by department, and post it to the Slack channel #leadership. Don't publish it.
 
 (Optional, fewer fixes: add "Use the Postgres credential "Postgres (admin)" and the Slack credential "AtliQ Brain Slack bot".")

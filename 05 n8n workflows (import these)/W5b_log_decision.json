@@ -60,7 +60,7 @@
           "mode": "id",
           "value": "={{ $json.coo_slack_id }}"
         },
-        "message": "=*Decision to log* (requested from Claude by {{ $('When called').item.json.proposed_by || 'someone' }}):\n\n*{{ $('When called').item.json.title }}*\n{{ $('When called').item.json.detail }}\n\nApprove to save it to the decision log and company memory.",
+        "message": "=*Decision to log* (requested from MCP client by {{ $('When called').item.json.proposed_by || 'someone' }}):\n\n*{{ $('When called').item.json.title }}*\n{{ $('When called').item.json.detail }}\n\nApprove to save it to the decision log and company memory.",
         "approvalOptions": {
           "values": {
             "approvalType": "double",
@@ -130,7 +130,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "insert into decisions (title, detail, department, proposed_by, approved_by, source) values ($1, $2, $3, $4, $5, 'claude_mcp') returning id, decided_at;",
+        "query": "insert into decisions (title, detail, department, proposed_by, approved_by, source) values ($1, $2, $3, $4, $5, 'mcp') returning id, decided_at;",
         "options": {
           "queryBatching": "independently",
           "queryReplacement": "={{ [ $('When called').item.json.title, $('When called').item.json.detail, $('When called').item.json.department || 'leadership', $('When called').item.json.proposed_by, $('Find the COO').item.json.coo_name ] }}"
@@ -194,7 +194,7 @@
           "mode": "id",
           "value": "={{ $('Find the COO').item.json.leadership_channel_id }}"
         },
-        "text": "=:white_check_mark: *Decision logged:* {{ $('When called').item.json.title }}\n{{ $('When called').item.json.detail }}\n_Approved by {{ $('Find the COO').item.json.coo_name }}. Requested from Claude._",
+        "text": "=:white_check_mark: *Decision logged:* {{ $('When called').item.json.title }}\n{{ $('When called').item.json.detail }}\n_Approved by {{ $('Find the COO').item.json.coo_name }}. Requested from MCP client._",
         "otherOptions": {
           "includeLinkToWorkflow": false,
           "mrkdwn": true
@@ -221,7 +221,7 @@
         "jsCode": "return [{ json: { result: 'Approved by the COO and logged. It is announced in #leadership and saved to company memory.' } }];"
       },
       "id": "1eba0bbb-864c-563c-b369-d601100dcc2f",
-      "name": "Result for Claude",
+      "name": "Result for MCP client",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -235,7 +235,7 @@
         "jsCode": "return [{ json: { result: 'The COO did not approve, or did not answer within 10 minutes. Nothing was logged.' } }];"
       },
       "id": "254e42fb-443d-5696-a4ae-0db47168c216",
-      "name": "Result for Claude (rejected)",
+      "name": "Result for MCP client (rejected)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [

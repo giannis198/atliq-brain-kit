@@ -1,5 +1,5 @@
 {
-  "name": "W5 Act: MCP server for Claude",
+  "name": "W5 Act: MCP server for AI apps",
   "nodes": [
     {
       "parameters": {
@@ -100,7 +100,9 @@
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
-        }
+        },
+        "asker_name": "MCP client user (leadership)",
+        "asker_soul": "Leadership user in the MCP client app. Answer first, numbers in USD millions, then sources."
       },
       "id": "b3b54c2d-4364-5e4d-b96a-64a549b3e1a6",
       "name": "ask_atliq_brain",
@@ -186,7 +188,7 @@
     },
     {
       "parameters": {
-        "content": "## Build 6. Act: Claude uses the brain (MCP)\n1. Activate this workflow and copy the **Production URL** from the trigger.\n2. Claude app: Settings > Connectors > Add custom connector > paste the URL.\n3. The path above is the only secret: make it long and random.\n   Better: switch Authentication to n8n OAuth2 if your Claude connector supports it.\n\nThis connector answers with **leadership** access. Only give it to leaders.",
+        "content": "## Build 6. Act: AI app uses the brain (MCP)\n1. Activate this workflow and copy the **Production URL** from the trigger.\n2. AI app (MCP client): Settings > Connectors > Add custom connector > paste the URL.\n3. The path above is the only secret: make it long and random.\n   Better: switch Authentication to n8n OAuth2 if your MCP connector supports it.\n\nThis connector answers with **leadership** access. Only give it to leaders.",
         "height": 300,
         "width": 600,
         "color": 3

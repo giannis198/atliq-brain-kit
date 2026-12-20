@@ -1,4 +1,4 @@
-AtliQ Brain Kit: build a company second brain with n8n + Claude + Postgres (pgvector)
+AtliQ Brain Kit: build a company second brain with n8n + LLM + Postgres (pgvector)
 
 Stack: n8n (Docker) + Caddy + Cloudflare Tunnel + local Postgres (pgvector) + Slack + Google Drive.
 

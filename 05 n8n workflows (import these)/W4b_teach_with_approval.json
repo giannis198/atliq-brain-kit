@@ -302,7 +302,7 @@
     },
     {
       "parameters": {
-        "content": "## Teach: \"@AtliQ Brain remember, ...\"\nClaude picks the owning department, the owner gets Approve / Reject in Slack, and only an approved fact goes into memory.",
+        "content": "## Teach: \"@AtliQ Brain remember, ...\"\nThe LLM picks the owning department, the owner gets Approve / Reject in Slack, and only an approved fact goes into memory.",
         "height": 180,
         "width": 520,
         "color": 5

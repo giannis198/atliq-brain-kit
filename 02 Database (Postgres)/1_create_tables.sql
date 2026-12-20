@@ -115,7 +115,7 @@ create table if not exists unanswered_questions (
 );
 
 -- ---------------------------------------------------------------------
--- 5. ACT: decisions logged from Slack or the Claude app (after approval)
+-- 5. ACT: decisions logged from Slack or an MCP client (after approval)
 -- ---------------------------------------------------------------------
 create table if not exists decisions (
   id           bigserial primary key,
@@ -125,7 +125,7 @@ create table if not exists decisions (
   department   text,
   proposed_by  text,
   approved_by  text,
-  source       text,               -- 'slack' | 'claude_mcp'
+  source       text,               -- 'slack' | 'mcp'
   status       text not null default 'approved'
 );
 
