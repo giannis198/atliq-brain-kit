@@ -294,7 +294,7 @@
     },
     {
       "parameters": {
-        "content": "## Health check\n15 questions with known answers (eval_questions). Alerts when more than 2 fail. Results are kept in eval_runs.\n\nTip: run this once, read the cost in the Anthropic console, divide by 15 = your cost per question.",
+        "content": "## Health check\n15 questions with known answers (eval_questions). Alerts when more than 2 fail. Results are kept in eval_runs.\n\nTip: run this once, read the cost in the LLM provider console, divide by 15 = your cost per question.",
         "height": 200,
         "width": 520,
         "color": 5

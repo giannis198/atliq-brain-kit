@@ -292,11 +292,11 @@
         512
       ],
       "id": "597bf9dc-5ef3-492d-b06d-01f1441c561c",
-      "name": "Anthropic Chat Model",
+      "name": "LLM Chat Model",
       "credentials": {
         "anthropicApi": {
           "id": "oTyECXpDWcxLAn6n",
-          "name": "Anthropic (Claude)"
+          "name": "LLM API"
         }
       }
     }
