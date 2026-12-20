@@ -1,0 +1,268 @@
+{
+  "name": "W7 Optional: exit interview before someone leaves",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a86c5fef-a204-5629-85f9-2a50bb123f04",
+      "name": "Start (fill in who is leaving)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit before running.\nreturn [{ json: {\n  name: 'Rahul Menon', department: 'sales', slack_user_id: 'PASTE_SLACK_ID',\n  questions: [\n    'Which accounts or partners need special care after you leave, and why?',\n    'What do you know that is not written down anywhere? Think of deals, promises and people.',\n    'What would you tell the person taking over in their first week?',\n  ],\n} }];"
+      },
+      "id": "deb1b716-430c-548a-aa50-2b0f1964161d",
+      "name": "Who is leaving",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "user": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Who is leaving').first().json.slack_user_id }}"
+        },
+        "message": "=Hi {{ $('Who is leaving').first().json.name.split(' ')[0] }}, before you leave, three quick questions so what you know stays with the team.\n\n*1/3* {{ $('Who is leaving').first().json.questions[0] }}",
+        "responseType": "freeText",
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 7,
+              "resumeUnit": "days"
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "id": "23eefadf-b4c6-51a7-9bb2-9097c7b6a98c",
+      "name": "Question 1",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        480,
+        304
+      ],
+      "webhookId": "686c394c-a354-4301-88e9-8a3984f4c192",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "user": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Who is leaving').first().json.slack_user_id }}"
+        },
+        "message": "=*2/3* {{ $('Who is leaving').first().json.questions[1] }}",
+        "responseType": "freeText",
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 7,
+              "resumeUnit": "days"
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "id": "3651b84b-7478-5ff5-983c-6b572a50dc47",
+      "name": "Question 2",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        720,
+        304
+      ],
+      "webhookId": "a637a515-b6a1-42d8-a8db-4b979f7d1ac2",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "user": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Who is leaving').first().json.slack_user_id }}"
+        },
+        "message": "=*3/3* {{ $('Who is leaving').first().json.questions[2] }}",
+        "responseType": "freeText",
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 7,
+              "resumeUnit": "days"
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "id": "9854459b-7641-51bc-9de3-79a53478cfd9",
+      "name": "Question 3",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        960,
+        304
+      ],
+      "webhookId": "bb8085ca-9c5a-4d4c-97d5-c97123a61bfa",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $('Who is leaving').first().json;\nconst a = ['Question 1', 'Question 2', 'Question 3'].map(n => $(n).first().json.data.text);\nconst READERS = { product: 'all', company: 'all', hr: 'all', sales: 'all', marketing: 'marketing,sales,leadership', finance: 'finance,leadership', leadership: 'leadership' };\nconst today = new Date().toISOString().slice(0, 10);\nreturn [{ json: {\n  text: `Handover notes from ${p.name} (${p.department}), ${today}\\n` + p.questions.map((q, i) => `Q: ${q}\\nA: ${a[i]}`).join('\\n\\n'),\n  metadata: { source: 'exit_interview', source_id: `exit:${p.name}`, title: `Handover notes from ${p.name}`, url: '',\n    department: p.department, readers: READERS[p.department] || 'leadership', doc_type: 'memory', updated_at: today },\n} }];"
+      },
+      "id": "6d23e187-a4f2-5065-b4c2-a21c8a077d70",
+      "name": "Make memory",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW1sStoreMem",
+          "cachedResultName": "W1s Store in memory (sub-workflow)"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0b8f1b18-7da3-59ef-bd4f-6ae9e94d6a8b",
+      "name": "Store in memory",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Optional: exit interview\nWhen someone resigns, the brain asks them three questions in Slack and saves the answers to memory.\n1. Open **Who is leaving** and fill in name, department and their Slack member ID.\n2. Execute workflow. They answer in Slack; the answers become searchable memory.",
+        "height": 180,
+        "width": 520,
+        "color": 4
+      },
+      "id": "297cab6e-3265-559c-b2da-b40b46725bff",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        64
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start (fill in who is leaving)": {
+      "main": [
+        [
+          {
+            "node": "Who is leaving",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who is leaving": {
+      "main": [
+        [
+          {
+            "node": "Question 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question 1": {
+      "main": [
+        [
+          {
+            "node": "Question 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question 2": {
+      "main": [
+        [
+          {
+            "node": "Question 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question 3": {
+      "main": [
+        [
+          {
+            "node": "Make memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make memory": {
+      "main": [
+        [
+          {
+            "node": "Store in memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "9ab9ca43-fce5-46dd-a525-d69a749a1e48",
+  "nodeGroups": [],
+  "id": "atliqW7ExitIntvw",
+  "tags": []
+}

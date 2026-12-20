@@ -1,0 +1,31 @@
+market,sub_zone,region
+Australia,ANZ,APAC
+Newzealand,ANZ,APAC
+India,India,APAC
+Chile,LATAM,LATAM
+Columbia,LATAM,LATAM
+Mexico,LATAM,LATAM
+Brazil,LATAM,LATAM
+Germany,NE,EU
+Netherlands,NE,EU
+Norway,NE,EU
+Poland,NE,EU
+Sweden,NE,EU
+Austria,NE,EU
+United Kingdom,NE,EU
+China,ROA,APAC
+Indonesia,ROA,APAC
+Japan,ROA,APAC
+Pakistan,ROA,APAC
+Philiphines,ROA,APAC
+South Korea,ROA,APAC
+Bangladesh,ROA,APAC
+France,SE,EU
+Italy,SE,EU
+Portugal,SE,EU
+Spain,SE,EU
+USA,North America,North America
+Canada,North America,North America
+Vietnam,ROA,APAC
+Argentina,LATAM,LATAM
+United Arab Emirates,MEA,MEA

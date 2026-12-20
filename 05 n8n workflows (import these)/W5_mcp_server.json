@@ -1,0 +1,241 @@
+{
+  "name": "W5 Act: MCP server for Claude",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "CHANGE-ME-long-random-path",
+        "instructions": "AtliQ Hardware's company brain. Use ask_atliq_brain for any question about AtliQ's policies, decisions, partners or sales numbers. Use log_decision only when the user explicitly asks to log or record a decision; a human approves it in Slack first."
+      },
+      "id": "a9790529-fb9c-5bcc-8e01-7ee38b19632f",
+      "name": "MCP Server Trigger",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        304,
+        208
+      ],
+      "webhookId": "fac03dba-b27b-4417-ab1e-24f6619dd68a"
+    },
+    {
+      "parameters": {
+        "description": "Ask AtliQ Hardware's company brain a question. It searches company documents, Slack decisions and the sales database, and answers with sources. Input: the question in plain English.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW3BrainAgnt",
+          "cachedResultName": "W3 Brain agent (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $fromAI('question', 'The question in plain English', 'string') }}",
+            "role": "leadership",
+            "asker_name": "Claude app user (leadership)",
+            "asker_title": "Leadership",
+            "asker_soul": "Leadership user in the Claude app. Answer first, numbers in USD millions, then sources.",
+            "session_id": "mcp"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_name",
+              "displayName": "asker_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_title",
+              "displayName": "asker_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_soul",
+              "displayName": "asker_soul",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      },
+      "id": "b3b54c2d-4364-5e4d-b96a-64a549b3e1a6",
+      "name": "ask_atliq_brain",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        160,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Log a company decision. The COO must approve it in Slack before it is saved (waits up to 10 minutes). Use only when the user asks to log or record a decision.",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW5bLogDecsn",
+          "cachedResultName": "W5b Act: log decision with approval (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $fromAI('title', 'One-line decision, e.g. Festive budget for Croma restored to 40%', 'string') }}",
+            "detail": "={{ $fromAI('detail', 'Two or three sentences of context', 'string') }}",
+            "department": "={{ $fromAI('department', 'One of: sales, marketing, finance, product, hr, leadership', 'string') }}",
+            "proposed_by": "={{ $fromAI('proposed_by', 'Who asked for it, if known', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "detail",
+              "displayName": "detail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "proposed_by",
+              "displayName": "proposed_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      },
+      "id": "213d63dc-9d07-5131-af40-4c6ce3c473a6",
+      "name": "log_decision",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Build 6. Act: Claude uses the brain (MCP)\n1. Activate this workflow and copy the **Production URL** from the trigger.\n2. Claude app: Settings > Connectors > Add custom connector > paste the URL.\n3. The path above is the only secret: make it long and random.\n   Better: switch Authentication to n8n OAuth2 if your Claude connector supports it.\n\nThis connector answers with **leadership** access. Only give it to leaders.",
+        "height": 300,
+        "width": 600,
+        "color": 3
+      },
+      "id": "0d1573bb-9a67-5768-bae0-7bf3fa358861",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -160
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "ask_atliq_brain": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "log_decision": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "60e0f1bd-3309-4806-9d68-92668dd83e69",
+  "nodeGroups": [],
+  "id": "atliqW5McpServer",
+  "tags": []
+}

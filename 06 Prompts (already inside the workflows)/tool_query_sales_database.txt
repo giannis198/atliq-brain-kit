@@ -1,0 +1,7 @@
+Runs ONE read-only SQL SELECT on AtliQ's sales database (PostgreSQL). Use it for any number: sales, growth, rankings, targets, campaign budgets.
+Main view: v_sales(month date, month_label, calendar_quarter, customer, customer_code, platform, channel, market, region, category, sold_quantity, gross_sales_usd, net_invoice_sales_usd). One row per month, customer and product category. Data runs from Mar 2025 to Oct 2026.
+Other tables: sales_targets(month, region, target_net_usd), marketing_campaigns(campaign, market, customer_code, category, channel, start_date, end_date, budget_usd, status, notes).
+Tips: Croma is customer_code 90002002 (market India). Use net_invoice_sales_usd for "sales". Aggregate with SUM and GROUP BY. Always add a LIMIT of at most 50 rows.
+
+--- Query field (Expression) ---
+{{ $fromAI('sql_query', 'One PostgreSQL SELECT statement on v_sales, sales_targets or marketing_campaigns', 'string') }}

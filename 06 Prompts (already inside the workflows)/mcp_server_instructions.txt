@@ -1,0 +1,1 @@
+AtliQ Hardware's company brain. Use ask_atliq_brain for any question about AtliQ's policies, decisions, partners or sales numbers. Use log_decision only when the user explicitly asks to log or record a decision; a human approves it in Slack first.

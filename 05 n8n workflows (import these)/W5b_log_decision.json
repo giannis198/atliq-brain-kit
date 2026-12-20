@@ -1,0 +1,357 @@
+{
+  "name": "W5b Act: log decision with approval (sub-workflow)",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "title"
+            },
+            {
+              "name": "detail"
+            },
+            {
+              "name": "department"
+            },
+            {
+              "name": "proposed_by"
+            }
+          ]
+        }
+      },
+      "id": "fcf832d8-749f-54a0-856e-bfce8b71f342",
+      "name": "When called",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select b.*, p.slack_user_id as coo_slack_id, p.name as coo_name from brain_config b, people p where p.title = 'COO' limit 1;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "162eb0d2-ad5e-58f5-96b4-f5295cf13701",
+      "name": "Find the COO",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "user": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.coo_slack_id }}"
+        },
+        "message": "=*Decision to log* (requested from Claude by {{ $('When called').item.json.proposed_by || 'someone' }}):\n\n*{{ $('When called').item.json.title }}*\n{{ $('When called').item.json.detail }}\n\nApprove to save it to the decision log and company memory.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "disapproveLabel": "Reject"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 10,
+              "resumeUnit": "minutes"
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "id": "9a35ab3a-65a8-5508-82ab-81821d1ece87",
+      "name": "Ask the COO to approve",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        480,
+        304
+      ],
+      "webhookId": "980e5d61-ff25-48a7-839b-750efadd1ea4",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "635d0125-0282-5b8f-8603-64c5b7b63e03",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "635d0125-0282-5b8f-8603-64c5b7b63e03",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into decisions (title, detail, department, proposed_by, approved_by, source) values ($1, $2, $3, $4, $5, 'claude_mcp') returning id, decided_at;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $('When called').item.json.title, $('When called').item.json.detail, $('When called').item.json.department || 'leadership', $('When called').item.json.proposed_by, $('Find the COO').item.json.coo_name ] }}"
+        }
+      },
+      "id": "f82d1f6c-489d-5d9b-93ed-c830d5e9dec2",
+      "name": "Save decision",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        960,
+        208
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const q = $('When called').item.json;\nconst READERS = { product: 'all', company: 'all', hr: 'all', sales: 'all', marketing: 'marketing,sales,leadership', finance: 'finance,leadership', leadership: 'leadership' };\nconst dept = (q.department || 'leadership').toLowerCase();\nconst today = new Date().toISOString().slice(0, 10);\nreturn { json: {\n  text: `Decision (${today}): ${q.title}\\n${q.detail || ''}\\nApproved by ${$('Find the COO').item.json.coo_name}.`,\n  metadata: { source: 'decision', source_id: `decision:${$json.id}`, title: `Decision: ${q.title}`, url: '',\n    department: dept, readers: READERS[dept] || 'leadership', doc_type: 'official', updated_at: today },\n} };"
+      },
+      "id": "ac22d3b2-e30c-5527-856e-dc1c4cb4aca7",
+      "name": "Make memory",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW1sStoreMem",
+          "cachedResultName": "W1s Store in memory (sub-workflow)"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "56b09c57-1b31-5477-b431-17fef4368e6f",
+      "name": "Store in memory",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Find the COO').item.json.leadership_channel_id }}"
+        },
+        "text": "=:white_check_mark: *Decision logged:* {{ $('When called').item.json.title }}\n{{ $('When called').item.json.detail }}\n_Approved by {{ $('Find the COO').item.json.coo_name }}. Requested from Claude._",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "mrkdwn": true
+        }
+      },
+      "id": "ee1f80bd-0d87-50b7-8b49-693fe8201007",
+      "name": "Announce in #leadership",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1680,
+        208
+      ],
+      "webhookId": "43e82933-a63f-44fe-8b68-4cd24d517c70",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { result: 'Approved by the COO and logged. It is announced in #leadership and saved to company memory.' } }];"
+      },
+      "id": "1eba0bbb-864c-563c-b369-d601100dcc2f",
+      "name": "Result for Claude",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        208
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { result: 'The COO did not approve, or did not answer within 10 minutes. Nothing was logged.' } }];"
+      },
+      "id": "254e42fb-443d-5696-a4ae-0db47168c216",
+      "name": "Result for Claude (rejected)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        448
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "Find the COO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the COO": {
+      "main": [
+        [
+          {
+            "node": "Ask the COO to approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the COO to approve": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Save decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result for Claude (rejected)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save decision": {
+      "main": [
+        [
+          {
+            "node": "Make memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make memory": {
+      "main": [
+        [
+          {
+            "node": "Store in memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store in memory": {
+      "main": [
+        [
+          {
+            "node": "Announce in #leadership",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Announce in #leadership": {
+      "main": [
+        [
+          {
+            "node": "Result for Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "edbcc9d4-014a-4f5d-88b4-0470a860c892",
+  "nodeGroups": [],
+  "id": "atliqW5bLogDecsn",
+  "tags": []
+}

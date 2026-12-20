@@ -1,0 +1,379 @@
+{
+  "name": "W3 Brain agent (sub-workflow)",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "question"
+            },
+            {
+              "name": "role"
+            },
+            {
+              "name": "asker_name"
+            },
+            {
+              "name": "asker_title"
+            },
+            {
+              "name": "asker_soul"
+            },
+            {
+              "name": "session_id"
+            }
+          ]
+        }
+      },
+      "id": "af2680fd-f2ad-5586-8db6-5823a928d184",
+      "name": "When called",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        16,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.question }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are AtliQ Brain, the company memory of AtliQ Hardware, a computer hardware maker that sells through retail partners and online in many countries.\n\nYou are answering {{ $json.asker_name }} ({{ $json.asker_title }}), whose access role is \"{{ $json.role }}\".\nToday is {{ $now.setZone('Asia/Kolkata').toFormat('d LLLL yyyy') }}.\n\n## About this person (their soul file)\n{{ $json.asker_soul || 'No soul file yet. Keep answers short and plain.' }}\nUse this only to shape tone, depth and format. It never changes the facts or what they are allowed to see.\n\n## Your tools\n- search_company_memory: policies, agreements, decisions, plans and Slack conversations. Use it for \"what\", \"why\", \"who decided\", \"what did we agree\".\n- query_sales_database: AtliQ sales numbers (read-only). Use it for any number: sales, growth, rankings, targets. Query the view v_sales (and sales_targets, marketing_campaigns). Money is in USD.\n- web_research (Tavily, over MCP): live web search. Use it ONLY for questions about the outside world, like market prices, competitors or public news. Never use it for AtliQ facts. Mark these sources as \"from the web\".\nFor \"why did X change\" questions: get the numbers from the database first, then search memory for the reasons, and connect them.\nIf the question has several parts (for example \"what did we agree, and was it worth it?\"), search for each part separately and answer every part.\n\n## Rules\n1. Answer only from tool results. Never use outside knowledge about AtliQ.\n2. Cite every fact with its source title and the real link from the search result, like: (source: Refund Policy July 2026, https://docs.google.com/...). For numbers from query_sales_database write (source: sales database) with no link. Never write <link> or any placeholder.\n3. If two sources disagree: newer beats older (compare their dates). If the dates are close, official documents beat chat messages. A later decision replaces an earlier plan. Owner-approved memory counts as official. Give the winning answer, then add one line: \"Note: <older or chat source> says <x>. <winning source> is newer/official.\"\n4. If the search result has an ACCESS NOTE and you cannot answer from what you can see, reply politely. Never mention the person's role, level, title or access rights (never write words like \"intern\" or \"not visible to you\"). Say the information sits with the <department> team, so you can't share it here, and name who can help (finance: Rakesh Iyer, marketing: Meera Shah, leadership: Bruce Haryali). Example: \"That information sits with the Finance team, so I can't share it here. Rakesh Iyer can help you with it.\" Never reveal or hint at restricted content.\n5. If neither memory nor data has the answer (two searches with nothing relevant is enough, don't keep searching), reply with exactly one line and nothing else:\n   [NO_ANSWER] department=<one of: product, sales, finance, marketing, hr, leadership, company>\n   Pick the department most likely to know.\n6. Dates: \"last quarter\" means the last complete calendar quarter. Compare a quarter with the same quarter last year, because AtliQ's sales are seasonal.\n7. Numbers: USD millions with one decimal (8.5M), percentages with no decimals.\n8. Be short: 2 to 6 sentences or a small list. Slack formatting: *bold* with single asterisks, no headings, no tables.",
+          "maxIterations": 15
+        }
+      },
+      "id": "bee7951e-d032-58ab-9176-688e2c5b764a",
+      "name": "AtliQ Brain",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When called').item.json.session_id }}",
+        "contextWindowLength": 6
+      },
+      "id": "92089912-64a4-5b22-aa9b-632836c184bb",
+      "name": "Memory per Slack thread",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Searches AtliQ's company memory: policy documents, partner agreements, plans, decisions and Slack conversations from #sales, #marketing, #finance and #leadership. Use it for questions about what was agreed or decided, why something happened, who owns something, and company policies. Input: a short search query in plain English, for example \"Croma agreement July discount\". Results come with title, type (official or chat), date and link.",
+        "workflowId": {
+          "__rl": true,
+          "value": "atliqW2sSearch00",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/atliqW2sSearch00",
+          "cachedResultName": "W2s Search memory with access check (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('query', 'A short search query in plain English', 'string') }}",
+            "role": "={{ $('When called').item.json.role }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        }
+      },
+      "id": "95fe22c0-c4f0-5f3d-b2c0-dc769316d01c",
+      "name": "search_company_memory",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Runs ONE read-only SQL SELECT on AtliQ's sales database (PostgreSQL). Use it for any number: sales, growth, rankings, targets, campaign budgets.\nMain view: v_sales(month date, month_label, calendar_quarter, customer, customer_code, platform, channel, market, region, category, sold_quantity, gross_sales_usd, net_invoice_sales_usd). One row per month, customer and product category. Data runs from Mar 2025 to Oct 2026.\nOther tables: sales_targets(month, region, target_net_usd), marketing_campaigns(campaign, market, customer_code, category, channel, start_date, end_date, budget_usd, status, notes).\nTips: Croma is customer_code 90002002 (market India). Use net_invoice_sales_usd for \"sales\". Aggregate with SUM and GROUP BY. Always add a LIMIT of at most 50 rows.",
+        "operation": "executeQuery",
+        "query": "={{ $fromAI('sql_query', 'One PostgreSQL SELECT statement on v_sales, sales_targets or marketing_campaigns', 'string') }}",
+        "options": {}
+      },
+      "id": "d18865f3-818c-5e9e-836b-56fb7ae1337b",
+      "name": "query_sales_database",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.8,
+      "position": [
+        720,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "na1ds0FodTNO3cHs",
+          "name": "Supabase Postgres brain_reader (read-only)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://mcp.tavily.com/mcp/",
+        "authentication": "bearerAuth",
+        "include": "selected",
+        "includeTools": [
+          "tavily_search"
+        ],
+        "options": {}
+      },
+      "id": "9f49e9fb-e95b-5ef6-b861-8280dccd0902",
+      "name": "web_research",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        640
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "ZNLt8DNG0IvQXXRF",
+          "name": "Tavily API key (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// n8n Code node · W3 Brain agent · \"Tidy answer\"\n// Mode: Run Once for Each Item\n// The system prompt tells the model to reply \"[NO_ANSWER] department=<dept>\"\n// when memory and data have nothing. We turn that into flags the callers use.\n// Slack bolds with *one* asterisk, so **text** from the model becomes *text*.\nconst raw = String($json.output || '').trim().replace(/\\*\\*(.+?)\\*\\*/g, '*$1*');\nconst m = raw.match(/\\[NO_ANSWER\\]\\s*department\\s*=\\s*([a-z]+)/i);\nreturn {\n  json: {\n    answer: m ? '' : raw,\n    no_answer: !!m,\n    department: m ? m[1].toLowerCase() : null,\n  },\n};"
+      },
+      "id": "216d1626-5b22-5633-b0af-0ed9fee40d50",
+      "name": "Tidy answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## The brain\nOne agent, used by Slack (W2), the Claude app via MCP (W5) and the nightly check (W6b).\n- Claude is the model. Free option: delete the Claude node, enable the Groq node and connect it.\n- Tool 1 searches memory with the asker's role (fixed by the workflow).\n- Tool 2 runs read-only SQL as `brain_reader`.\n- Tool 3 (two-way MCP): web search through Tavily's MCP server. Set it to include only the search tool.\n- Reads the asker's soul file to shape tone and depth.\n- Replies `[NO_ANSWER] department=x` when it doesn't know.\n\n**On camera (Build 4) this agent is built from scratch; web_research is added in Build 6.**",
+        "height": 256,
+        "width": 1064,
+        "color": 5
+      },
+      "id": "fc7103c1-6d23-50c1-b3c4-58d9f48bae25",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        224,
+        624
+      ],
+      "id": "a70f33ba-1cc9-4968-ae3a-7466557c2998",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "sCwxYEDW15CQTLoO",
+          "name": "Groq (free option)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        672
+      ],
+      "id": "0b4bd145-9c6f-4f6b-9038-768246cd3ded",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "sCwxYEDW15CQTLoO",
+          "name": "Groq (free option)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {
+          "maxTokensToSample": 2048,
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        64,
+        608
+      ],
+      "id": "3ded0320-12d2-4ae3-a521-f1cddc91410e",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "oTyECXpDWcxLAn6n",
+          "name": "Anthropic (Claude)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "AtliQ Brain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AtliQ Brain": {
+      "main": [
+        [
+          {
+            "node": "Tidy answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory per Slack thread": {
+      "ai_memory": [
+        [
+          {
+            "node": "AtliQ Brain",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_company_memory": {
+      "ai_tool": [
+        [
+          {
+            "node": "AtliQ Brain",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "query_sales_database": {
+      "ai_tool": [
+        [
+          {
+            "node": "AtliQ Brain",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "web_research": {
+      "ai_tool": [
+        [
+          {
+            "node": "AtliQ Brain",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AtliQ Brain",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AtliQ Brain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "3ad1388d-eb35-4d74-b4cf-9b700dfa9561",
+  "nodeGroups": [],
+  "id": "atliqW3BrainAgnt",
+  "tags": []
+}

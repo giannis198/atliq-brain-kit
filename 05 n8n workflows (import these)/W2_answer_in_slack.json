@@ -1,0 +1,576 @@
+{
+  "name": "W2 Answer: @AtliQ Brain in Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "app_mention"
+        ],
+        "watchWorkspace": true,
+        "options": {}
+      },
+      "id": "8f2eb2b0-ef1a-582a-828a-9db0978230b9",
+      "name": "When someone mentions @AtliQ Brain",
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ],
+      "webhookId": "ad98d10a-7d95-453c-bbab-2a39ece9614f",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const e = $json.event || $json;\nconst text = String(e.text || '').replace(/<@[A-Z0-9]+>/g, '').trim();\nconst teach = /^remember\\b[\\s,:]*/i.test(text);\nreturn { json: {\n  question: text,\n  is_teach: teach,\n  fact: teach ? text.replace(/^remember\\b[\\s,:]*/i, '') : '',\n  user: e.user, channel: e.channel,\n  thread_ts: e.thread_ts || e.ts,\n} };"
+      },
+      "id": "2ba4219a-5a09-5904-90b8-e5f827bdf458",
+      "name": "Read the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select name, title, role, soul from people where slack_user_id = $1 and active limit 1;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $json.user ] }}"
+        }
+      },
+      "id": "ede2af7e-ded6-5cd4-af23-b778727cff7d",
+      "name": "Who is asking?",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        480,
+        304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Unknown Slack users get the lowest access level.\nconst msg = $('Read the message').item.json;\nreturn { json: { ...msg,\n  role: $json.role || 'intern',\n  asker_name: $json.name || 'a colleague',\n  asker_title: $json.title || 'unknown role',\n  asker_soul: $json.soul || '',\n} };"
+      },
+      "id": "3cbc5b20-0bbd-567b-bb9c-13937b189c8a",
+      "name": "Set role",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "094a408c-908b-524c-b726-2a699f11d384",
+              "leftValue": "={{ $json.is_teach }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "094a408c-908b-524c-b726-2a699f11d384",
+      "name": "Teach or ask?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW4bTeach000",
+          "cachedResultName": "W4b Improve: teach with approval (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fact": "={{ $json.fact }}",
+            "user": "={{ $json.user }}",
+            "asker_name": "={{ $json.asker_name }}",
+            "channel": "={{ $json.channel }}",
+            "thread_ts": "={{ $json.thread_ts }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fact",
+              "displayName": "fact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user",
+              "displayName": "user",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_name",
+              "displayName": "asker_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "thread_ts",
+              "displayName": "thread_ts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "26204201-8bde-5478-8a35-a7a6c1c2fe67",
+      "name": "Teach (asks the owner first)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW3BrainAgnt",
+          "cachedResultName": "W3 Brain agent (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $json.question }}",
+            "role": "={{ $json.role }}",
+            "asker_name": "={{ $json.asker_name }}",
+            "asker_title": "={{ $json.asker_title }}",
+            "asker_soul": "={{ $json.asker_soul }}",
+            "session_id": "={{ $json.channel + ':' + $json.thread_ts }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_name",
+              "displayName": "asker_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_title",
+              "displayName": "asker_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_soul",
+              "displayName": "asker_soul",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "80078bbf-d50b-5aae-a088-c5e2a822339b",
+      "name": "Ask the brain",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "18460e16-8973-5dbb-85c8-03bc011357d7",
+              "leftValue": "={{ $json.no_answer }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "18460e16-8973-5dbb-85c8-03bc011357d7",
+      "name": "Brain doesn't know?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW4aAskOwner",
+          "cachedResultName": "W4a Improve: ask the owner (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $('Set role').item.json.question }}",
+            "asked_by": "={{ $('Set role').item.json.user }}",
+            "channel": "={{ $('Set role').item.json.channel }}",
+            "thread_ts": "={{ $('Set role').item.json.thread_ts }}",
+            "department": "={{ $json.department }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asked_by",
+              "displayName": "asked_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "thread_ts",
+              "displayName": "thread_ts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "e725a345-f283-5956-a875-715982462825",
+      "name": "Ask the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Set role').item.json.channel }}"
+        },
+        "text": "={{ $json.answer }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "thread_ts": {
+            "replyValues": {
+              "thread_ts": "={{ $('Set role').item.json.thread_ts }}"
+            }
+          },
+          "mrkdwn": true
+        }
+      },
+      "id": "7730661f-75bd-5304-90a2-0c8c1677fccb",
+      "name": "Reply in thread",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1680,
+        544
+      ],
+      "webhookId": "7bc021aa-1a91-48d0-be1c-37203dde16bd",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Build 4. Answer\n@AtliQ Brain in any channel.\n1. Who is asking? (people table sets the role)\n2. \"remember ...\" goes to Teach, everything else to the brain.\n3. No answer? Ask the department owner (Build 5).",
+        "height": 200,
+        "width": 520,
+        "color": 5
+      },
+      "id": "6459cef2-56d5-5bd0-bbf5-eb1c263fbf59",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        32
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When someone mentions @AtliQ Brain": {
+      "main": [
+        [
+          {
+            "node": "Read the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the message": {
+      "main": [
+        [
+          {
+            "node": "Who is asking?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who is asking?": {
+      "main": [
+        [
+          {
+            "node": "Set role",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set role": {
+      "main": [
+        [
+          {
+            "node": "Teach or ask?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teach or ask?": {
+      "main": [
+        [
+          {
+            "node": "Teach (asks the owner first)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the brain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the brain": {
+      "main": [
+        [
+          {
+            "node": "Brain doesn't know?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brain doesn't know?": {
+      "main": [
+        [
+          {
+            "node": "Ask the owner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply in thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "7771146d-d92b-452b-88fa-c5469c86abf7",
+  "nodeGroups": [],
+  "id": "atliqW2AnswerSlk",
+  "tags": []
+}

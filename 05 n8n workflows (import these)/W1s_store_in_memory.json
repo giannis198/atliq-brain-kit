@@ -1,0 +1,289 @@
+{
+  "name": "W1s Store in memory (sub-workflow)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "bfe37be7-7845-5a98-b413-fc8780515321",
+      "name": "When called",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "delete from documents where metadata->>'source_id' = $1;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $json.metadata.source_id ] }}"
+        }
+      },
+      "id": "9192b8b5-e207-540d-82d9-6a2856b73482",
+      "name": "Delete old version",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The delete step replaces the items. Bring back the originals.\nreturn $('When called').all();"
+      },
+      "id": "05364e1f-ec90-5bd6-9cc6-b1a5dd04322e",
+      "name": "Restore items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "documents",
+          "cachedResultName": "documents"
+        },
+        "embeddingBatchSize": 50,
+        "options": {}
+      },
+      "id": "5965f427-f5c4-521e-b81d-f5960f8de6e4",
+      "name": "Save to memory",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        304
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "o75Q9ggvQkO6bksV",
+          "name": "Supabase API (service role)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $json.metadata.source }}"
+              },
+              {
+                "name": "source_id",
+                "value": "={{ $json.metadata.source_id }}"
+              },
+              {
+                "name": "title",
+                "value": "={{ $json.metadata.title }}"
+              },
+              {
+                "name": "url",
+                "value": "={{ $json.metadata.url }}"
+              },
+              {
+                "name": "department",
+                "value": "={{ $json.metadata.department }}"
+              },
+              {
+                "name": "readers",
+                "value": "={{ $json.metadata.readers }}"
+              },
+              {
+                "name": "doc_type",
+                "value": "={{ $json.metadata.doc_type }}"
+              },
+              {
+                "name": "updated_at",
+                "value": "={{ $json.metadata.updated_at }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "9e6675e5-9fba-53de-901f-ea1239254541",
+      "name": "Read text and tags",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        768,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 1200,
+        "chunkOverlap": 150,
+        "options": {}
+      },
+      "id": "69f2d4cc-bb1b-5822-814d-b765205f9a03",
+      "name": "Split into chunks",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        832,
+        720
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "14224f5c-0e5d-502f-8506-d8fd8c92a8cd",
+      "name": "Gemini embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        608,
+        528
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Lw78G6GqzMMJu6LY",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stored: $('When called').all().length } }];"
+      },
+      "id": "4a290006-7a87-5420-8ce7-e887bf76c1f6",
+      "name": "Done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        304
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "## Store in memory\nUsed by Learn, Improve and Act. Input items: `{ text, metadata }`.\n\n1. Deletes the old version of the same source (same `source_id`), so edits replace instead of duplicate.\n2. Splits, embeds with Gemini, saves to Supabase `documents` with all tags.",
+        "height": 220,
+        "width": 520,
+        "color": 7
+      },
+      "id": "db90445f-31a8-5ca5-93f1-74d71453451a",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        32
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "Delete old version",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete old version": {
+      "main": [
+        [
+          {
+            "node": "Restore items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore items": {
+      "main": [
+        [
+          {
+            "node": "Save to memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to memory": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Save to memory",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read text and tags": {
+      "ai_document": [
+        [
+          {
+            "node": "Save to memory",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into chunks": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Read text and tags",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "69538049-79fa-4888-9d81-4dcf20707bce",
+  "nodeGroups": [],
+  "id": "atliqW1sStoreMem",
+  "tags": []
+}

@@ -1,0 +1,10 @@
+# Copy to .env (never share this file)
+# Long random string. Keep it safe: n8n encrypts saved credentials with it.
+# Make one in PowerShell:  -join (1..48 | % { '{0:x}' -f (Get-Random -Maximum 16) })
+N8N_ENCRYPTION_KEY=
+
+# ngrok dashboard > Getting Started > Your Authtoken
+NGROK_AUTHTOKEN=
+
+# ngrok dashboard > Domains (your free dev domain), without https://
+NGROK_DOMAIN=your-name.ngrok-free.dev

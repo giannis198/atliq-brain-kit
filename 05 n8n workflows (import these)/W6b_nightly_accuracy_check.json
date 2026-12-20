@@ -1,0 +1,482 @@
+{
+  "name": "W6b Health: nightly accuracy check",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 2
+            }
+          ]
+        }
+      },
+      "id": "ef9d41ad-bd75-4cd1-9227-b1c229d42a65",
+      "name": "Every night 2 am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        48,
+        224
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6c508d51-2bd6-46a7-9e19-2dbba9841f11",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        48,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select id, question, asker_role, must_match, must_not from eval_questions order by id;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "5cc3e08d-5e4a-49b9-b7fb-2213d755045e",
+      "name": "Load golden questions",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        288,
+        320
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "atliqW3BrainAgnt",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/atliqW3BrainAgnt",
+          "cachedResultName": "W3 Brain agent (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $json.question }}",
+            "role": "={{ $json.asker_role }}",
+            "asker_name": "Nightly accuracy check",
+            "asker_title": "test",
+            "session_id": "={{ 'eval-' + $json.id + '-' + $execution.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_name",
+              "displayName": "asker_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_title",
+              "displayName": "asker_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_soul",
+              "displayName": "asker_soul",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "704a20ca-906a-402b-8c90-6e196d17e1ba",
+      "name": "Ask the brain each question",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node · W6b Nightly accuracy check · \"Grade answers\"\n// Mode: Run Once for All Items\n// Input: one agent answer per golden question (same order as the questions).\n// Change vs Hem's kit: some models write special spaces and dashes (\"8 %\",\n// \"front‑shelf\"). We turn them into normal ones before matching.\nconst qs = $('Load golden questions').all();\nconst plain = s => String(s || '')\n  .replace(/[\\u00a0\\u2000-\\u200b\\u202f\\u205f]/g, ' ')\n  .replace(/[\\u2010-\\u2015\\u2212]/g, '-')\n  .replace(/[*_`]/g, '');\nreturn $input.all().map((it, i) => {\n  const q = qs[i].json;\n  const ans = String(it.json.answer || '');\n  const check = plain(ans);\n  const missing = (q.must_match || []).filter(rx => !new RegExp(rx, 'i').test(check));\n  const leaked = (q.must_not || []).filter(rx => new RegExp(rx, 'i').test(check));\n  return { json: { question_id: q.id, question: q.question, answer: ans,\n    passed: missing.length === 0 && leaked.length === 0,\n    missing: [...missing, ...leaked.map(x => 'MUST NOT: ' + x)] } };\n});\n"
+      },
+      "id": "0fb2e27c-4c5a-4e5c-8119-8ed945b8d7cd",
+      "name": "Grade answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into eval_runs (question_id, answer, passed, missing) values ($1, $2, $3, $4::text[]);",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $json.question_id, $json.answer, $json.passed, '{' + ($json.missing || []).map(m => '\"' + m.replace(/\"/g, '') + '\"').join(',') + '}' ] }}"
+        }
+      },
+      "id": "e68d9d0a-ae9c-4736-8bdb-22f6c66f5a8d",
+      "name": "Save results",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1440,
+        320
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Grade answers').all().map(i => i.json);\nconst passed = r.filter(x => x.passed).length;\nconst failed = r.filter(x => !x.passed).map(x => `- ${x.question} (missing: ${x.missing.join(', ')})`);\nreturn [{ json: { passed, total: r.length, ok: passed >= r.length - 2,\n  text: `:bar_chart: Nightly accuracy: *${passed}/${r.length}*` + (failed.length ? `\\nFailed:\\n${failed.join('\\n')}` : '') } }];"
+      },
+      "id": "6f39b0c2-8a52-49da-a4f2-095def0fda0f",
+      "name": "Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        320
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f6c5503e-0f8e-5a17-93aa-6ca0139b6169",
+              "leftValue": "={{ !$json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "220c1ae8-b015-41eb-a3bd-76442b76c65a",
+      "name": "Accuracy dropped?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from brain_config where id = 1;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "db108e27-b81c-4d79-929d-4b13177aad63",
+      "name": "Config",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2160,
+        240
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.alerts_channel_id }}"
+        },
+        "text": "=:warning: {{ $('Score').first().json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "mrkdwn": true
+        }
+      },
+      "id": "e01e6539-e648-4d0b-af3a-0a5c7d242fda",
+      "name": "Alert #brain-alerts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2400,
+        240
+      ],
+      "webhookId": "140b3d82-90db-40d9-9b0d-aff9ab8e015c",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Health check\n15 questions with known answers (eval_questions). Alerts when more than 2 fail. Results are kept in eval_runs.\n\nTip: run this once, read the cost in the Anthropic console, divide by 15 = your cost per question.",
+        "height": 200,
+        "width": 520,
+        "color": 5
+      },
+      "id": "e2a0320e-e622-4d79-a479-c4b571414d5e",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "name": "Loop questions",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        528,
+        320
+      ],
+      "id": "d2cb1f99-9236-4ed0-b9d4-cb8f79d2b990"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "name": "Pause (Groq free limit)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        480
+      ],
+      "id": "1f112660-cf03-4f5f-81bb-d195a73f163d",
+      "webhookId": "6b0c0a11-1111-4c4c-9a9a-6b6b6b6b6b6b"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Load golden questions": {
+      "main": [
+        [
+          {
+            "node": "Loop questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the brain each question": {
+      "main": [
+        [
+          {
+            "node": "Pause (Groq free limit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Grade answers": {
+      "main": [
+        [
+          {
+            "node": "Save results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save results": {
+      "main": [
+        [
+          {
+            "node": "Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score": {
+      "main": [
+        [
+          {
+            "node": "Accuracy dropped?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every night 2 am": {
+      "main": [
+        [
+          {
+            "node": "Load golden questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Load golden questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accuracy dropped?": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Alert #brain-alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop questions": {
+      "main": [
+        [
+          {
+            "node": "Grade answers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the brain each question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause (Groq free limit)": {
+      "main": [
+        [
+          {
+            "node": "Loop questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "16844626-c81c-45f1-9afc-1dabe914931d",
+  "nodeGroups": [],
+  "id": "atliqW6bNightlyQ",
+  "tags": []
+}

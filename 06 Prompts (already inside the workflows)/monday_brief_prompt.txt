@@ -1,0 +1,20 @@
+Write this week's Monday brief for AtliQ's leadership team.
+
+Follow this format document exactly. It was written by the COO:
+---
+{{ $('Brief format as text').first().json.data }}
+---
+
+Data you can use (do not invent anything else):
+
+Sales vs target, last full month ({{ $json.month_label }}), USD:
+{{ $json.sales_table }}
+
+Decisions logged in the last 7 days:
+{{ $json.decisions }}
+
+Questions the brain could not answer this week:
+{{ $json.open_questions }}
+
+Write for Slack: *bold* with single asterisks, simple dashes for lists, no headings with #.
+Decisions come from the decision log, which has no links. List each decision as: title, approved by whom, date. Never write that a link is missing.

@@ -1,0 +1,445 @@
+{
+  "name": "W6 Brief: Monday brief for leadership",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "3fdb4873-c781-573f-ad9a-c95f7c1a196c",
+      "name": "Monday 9 am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "ae04a363-f7f1-54e9-962b-2715dd458eea",
+      "name": "Run now (for the video)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from brain_config where id = 1;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "df52c562-f972-564f-aa0f-db8c83237c21",
+      "name": "Config",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        304
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "with m as (select max(month) as month from sales_targets)\nselect to_char(m.month, 'Mon YYYY') as month_label, t.region,\n       round(coalesce(sum(s.net_invoice_sales_usd), 0) / 1e6, 1) as actual_m,\n       round(t.target_net_usd / 1e6, 1) as target_m,\n       round(100 * coalesce(sum(s.net_invoice_sales_usd), 0) / nullif(t.target_net_usd, 0)) as pct\nfrom m join sales_targets t on t.month = m.month\nleft join v_sales s on s.month = m.month and coalesce(s.region, 'Other') = t.region\ngroup by m.month, t.region, t.target_net_usd order by t.region;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "8dc70c53-d97a-582a-8efc-f628ef7c6a31",
+      "name": "Sales vs target (last full month)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        480,
+        304
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select title, approved_by, to_char(decided_at, 'DD Mon') as day from decisions where decided_at > now() - interval '7 days' order by decided_at desc limit 5;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "2cab7ef0-dfae-5ee0-b0d3-6910a4d079a9",
+      "name": "Decisions last 7 days",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        720,
+        304
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select question, department from unanswered_questions where status = 'open' and asked_at > now() - interval '7 days' limit 5;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "a259c1fc-ca2d-5490-98ff-402ce3f5c440",
+      "name": "Open questions",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        960,
+        304
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.monday_brief_doc_id }}"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/markdown"
+            }
+          }
+        }
+      },
+      "id": "06f0e125-92c4-5a40-a696-81e9067a91d8",
+      "name": "Read brief format",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1200,
+        304
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dbEsaRqwxDTWuruh",
+          "name": "Google Drive (AtliQ)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "id": "0ba365d0-408e-57ba-8073-c2c8702985f4",
+      "name": "Brief format as text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Sales vs target (last full month)').all().map(i => i.json);\nconst d = $('Decisions last 7 days').all().map(i => i.json).filter(r => r.title);\nconst q = $('Open questions').all().map(i => i.json).filter(r => r.question);\nreturn [{ json: {\n  month_label: s[0] ? s[0].month_label : 'n/a',\n  sales_table: s.map(r => `${r.region}: actual ${r.actual_m}M, target ${r.target_m}M, ${r.pct}% of target`).join('\\n') || 'No sales data.',\n  decisions: d.map(r => `- ${r.title} (approved by ${r.approved_by}, ${r.day})`).join('\\n') || 'None logged.',\n  open_questions: q.map(r => `- ${r.question} (${r.department})`).join('\\n') || 'None.',\n} }];"
+      },
+      "id": "8dcdc4ae-18a6-56b5-9387-78a08307f30c",
+      "name": "Put the data together",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write this week's Monday brief for AtliQ's leadership team.\n\nFollow this format document exactly. It was written by the COO:\n---\n{{ $('Brief format as text').first().json.data }}\n---\n\nData you can use (do not invent anything else):\n\nSales vs target, last full month ({{ $json.month_label }}), USD:\n{{ $json.sales_table }}\n\nDecisions logged in the last 7 days:\n{{ $json.decisions }}\n\nQuestions the brain could not answer this week:\n{{ $json.open_questions }}\n\nWrite for Slack: *bold* with single asterisks, simple dashes for lists, no headings with #.\nDecisions come from the decision log, which has no links. List each decision as: title, approved by whom, date. Never write that a link is missing.",
+        "batching": {}
+      },
+      "id": "0674b125-1fe9-5edb-b967-9bf0f4ed1fa9",
+      "name": "Write the brief",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1920,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.leadership_channel_id }}"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "mrkdwn": true
+        }
+      },
+      "id": "76333cd8-1fc9-509f-98fc-f3966bee026e",
+      "name": "Post to #leadership",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2160,
+        304
+      ],
+      "webhookId": "86859c21-b427-420c-b70a-04ea288dd899",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Build 7. Monday brief\nNumbers from SQL, decisions from the log, format from the COO's own Google Doc (`leadership__Monday_Brief_Format`). Change the doc, the brief changes.\n\nNote: sales targets are synthetic (last year x 1.25), see 2_load_sample_company.sql.",
+        "height": 200,
+        "width": 520,
+        "color": 5
+      },
+      "id": "e1f8879f-7372-59cd-a95b-8bb3055976f4",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        704
+      ],
+      "id": "d64d7411-afe4-43f2-9122-b509e5d43e07",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "sCwxYEDW15CQTLoO",
+          "name": "Groq (free option)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1856,
+        512
+      ],
+      "id": "597bf9dc-5ef3-492d-b06d-01f1441c561c",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "oTyECXpDWcxLAn6n",
+          "name": "Anthropic (Claude)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Monday 9 am": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (for the video)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Sales vs target (last full month)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sales vs target (last full month)": {
+      "main": [
+        [
+          {
+            "node": "Decisions last 7 days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisions last 7 days": {
+      "main": [
+        [
+          {
+            "node": "Open questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open questions": {
+      "main": [
+        [
+          {
+            "node": "Read brief format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read brief format": {
+      "main": [
+        [
+          {
+            "node": "Brief format as text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brief format as text": {
+      "main": [
+        [
+          {
+            "node": "Put the data together",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Put the data together": {
+      "main": [
+        [
+          {
+            "node": "Write the brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the brief": {
+      "main": [
+        [
+          {
+            "node": "Post to #leadership",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write the brief",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "d7ed7e9a-22a7-4801-a065-bbc481b36866",
+  "nodeGroups": [],
+  "id": "atliqW6MondayBrf",
+  "tags": []
+}

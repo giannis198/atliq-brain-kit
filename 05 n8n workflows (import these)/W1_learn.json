@@ -1,0 +1,726 @@
+{
+  "name": "W1 Learn: Drive + Slack into memory",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "3e4c3c97-85b0-55b7-87e7-b90246e0c4ae",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select last_synced_at from sync_state where source = 'drive';",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "1e0765ca-13ac-5d2f-bb7a-242559c76438",
+      "name": "Read last sync (Drive)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        464,
+        160
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "='{{ $('Config(address-keeper)').first().json.drive_folder_id }}' in parents and trashed = false and modifiedTime > '{{ new Date($json.last_synced_at).toISOString().slice(0, 19) }}'",
+        "returnAll": true,
+        "filter": {},
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "id": "00110953-8cfd-5215-8174-fc3d92ef2f42",
+      "name": "Find changed Drive files",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        704,
+        160
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dbEsaRqwxDTWuruh",
+          "name": "Google Drive (AtliQ)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/markdown"
+            }
+          }
+        }
+      },
+      "id": "7ae34c2c-8652-5f43-872d-0a3d2a8680df",
+      "name": "Download as text",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        944,
+        160
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dbEsaRqwxDTWuruh",
+          "name": "Google Drive (AtliQ)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "id": "642fe349-aff1-5186-9df0-ad250b707205",
+      "name": "Read text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// n8n Code node · W1 Learn · \"Clean, mask, tag (Drive)\"\n// Mode: Run Once for Each Item\n// Input: one extracted Google Doc (text in $json.data). File details come\n// from the \"Find changed Drive files\" node via paired items.\n// Output: { text, metadata } ready for the \"Store in memory\" sub-workflow.\n// Change vs Hem's kit: the date comes from the doc header (\"Date:\", \"Approved:\",\n// \"Effective\", \"Last updated:\"), not from Drive. Drive's date is the upload day.\n\n// Who can read what. Change here, and the same table in the Slack code node.\nconst READERS = {\n  product: 'all', company: 'all', hr: 'all', sales: 'all',\n  marketing: 'marketing,sales,leadership',\n  finance: 'finance,leadership',\n  leadership: 'leadership',\n};\n\nfunction maskPII(t) {\n  return String(t || '')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[EMAIL]')\n    .replace(/(?:\\+?91[\\s-]?)?\\b[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[PHONE]');\n}\n\n// Story date written at the top of the doc, for example \"Approved: 1 July 2026\".\nfunction headerDate(text) {\n  const head = String(text || '').slice(0, 600);\n  const m = head.match(/(?:Date|Approved|Effective|Last updated)\\s*:?\\s*((?:\\d{1,2}\\s+)?[A-Z][a-z]+\\s+\\d{4})/);\n  if (!m) return null;\n  const d = new Date(m[1].split(/\\s+/).length === 2 ? '1 ' + m[1] : m[1]);\n  return isNaN(d) ? null : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);\n}\n\nconst file = $('Find changed Drive files').item.json;\nconst name = file.name || 'Untitled';\n// File names start with the department: \"finance__Croma_Margin_Review.md\"\nconst dept = (name.includes('__') ? name.split('__')[0] : 'company').toLowerCase();\nconst title = name.replace(/^[^_]+__/, '').replace(/\\.(md|txt|docx|rtf)$/i, '').replace(/_/g, ' ');\n\nreturn {\n  json: {\n    text: maskPII($json.data).trim(),\n    metadata: {\n      source: 'drive',\n      source_id: file.id,\n      title,\n      url: file.webViewLink || '',\n      department: dept,\n      readers: READERS[dept] || 'leadership',   // unknown department: safest choice\n      doc_type: 'official',\n      updated_at: headerDate($json.data) || (file.modifiedTime || new Date().toISOString()).slice(0, 10),\n    },\n  },\n};\n"
+      },
+      "id": "f156de88-670f-5703-92a9-bf4afbe5354d",
+      "name": "Clean, mask, tag (Drive)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW1sStoreMem",
+          "cachedResultName": "W1s Store in memory (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "52bdb6f6-288d-5732-8efa-dae95a456659",
+      "name": "Store in memory (Drive)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1664,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update sync_state set last_synced_at = now() where source = 'drive';",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "94f6dd3f-6f2a-542f-b665-abb7b6a233b2",
+      "name": "Mark Drive synced",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1904,
+        160
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "='{{ $('Config(address-keeper)').first().json.drive_folder_id }}' in parents and trashed = false",
+        "returnAll": true,
+        "filter": {},
+        "options": {
+          "fields": [
+            "id",
+            "name"
+          ]
+        }
+      },
+      "id": "9142f387-9d11-50ce-a252-6abcf14f738d",
+      "name": "List all Drive files",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        480,
+        -80
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dbEsaRqwxDTWuruh",
+          "name": "Google Drive (AtliQ)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ids = $input.all().map(i => i.json.id).filter(Boolean);\n// Safety: if Drive returned nothing, do not wipe memory.\nif (!ids.length) return [];\nreturn [{ json: { ids } }];"
+      },
+      "id": "1f8467c1-804f-5479-a7f6-620641165444",
+      "name": "Collect file ids",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "delete from documents\nwhere metadata->>'source' = 'drive'\n  and not (metadata->>'source_id' in (select jsonb_array_elements_text($1::jsonb)));",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ JSON.stringify($json.ids)]}}"
+        }
+      },
+      "id": "c464aa07-4460-57e9-ab42-3679e372efb5",
+      "name": "Forget deleted docs",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1184,
+        -80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return ($('Config(address-keeper)').first().json.channels || []).map(c => ({ json: c }));"
+      },
+      "id": "e901f309-a10c-5b37-a2a4-696aea23c25a",
+      "name": "Slack channels",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select $1::text as channel_id, $2::text as channel_name,\n  coalesce((select last_synced_at from sync_state where source = 'slack:' || $2), '2000-01-01') as last_synced_at;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $json.channel_id, $json.channel_name ] }}"
+        }
+      },
+      "id": "d4a1507f-b805-5860-899b-ef303c5ab914",
+      "name": "Read last sync (Slack)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        704,
+        480
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://slack.com/api/conversations.history",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "channel",
+              "value": "={{ $json.channel_id }}"
+            },
+            {
+              "name": "limit",
+              "value": "200"
+            },
+            {
+              "name": "include_all_metadata",
+              "value": "true"
+            },
+            {
+              "name": "oldest",
+              "value": "={{ Math.floor(Date.now() / 1000) - 90 * 24 * 3600 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bb87af3c-b991-561f-ac0b-8f7951d87dea",
+      "name": "Read channel history",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        944,
+        480
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node · W1 Learn · \"Pick threads to read\"\n// Mode: Run Once for All Items\n// Input: one item per channel = conversations.history response\n//        (paired with the \"Slack channels\" config item for channel id and name).\n// Output: one item per thread that is new or has new replies since last sync.\n\nconst out = [];\n$input.all().forEach((item, i) => {\n  const ch = $('Read last sync (Slack)').itemMatching(i).json;   // { channel_id, channel_name, last_synced_at }\n  const since = new Date(ch.last_synced_at || '2000-01-01').getTime() / 1000;\n  for (const m of item.json.messages || []) {\n    if (m.subtype && m.subtype !== 'bot_message') continue;      // joins, topic changes...\n    const lastActivity = Math.max(Number(m.ts), Number(m.latest_reply || 0));\n    if (lastActivity <= since) continue;\n    out.push({ json: { channel_id: ch.channel_id, channel_name: ch.channel_name, ts: m.ts, reply_count: m.reply_count || 0 } });\n  }\n});\nreturn out;\n"
+      },
+      "id": "15a2a8e1-64a1-51ab-94bc-f218a166c62e",
+      "name": "Pick threads to read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://slack.com/api/conversations.replies",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "channel",
+              "value": "={{ $json.channel_id }}"
+            },
+            {
+              "name": "ts",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "include_all_metadata",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1300
+            }
+          }
+        }
+      },
+      "id": "61511c94-72b0-5a08-b670-a01f5b08fac6",
+      "name": "Read thread",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1424,
+        480
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node · W1 Learn · \"Group into conversations, mask, tag (Slack)\"\n// Mode: Run Once for All Items\n// Input: one conversations.replies response per thread (paired with\n//        \"Pick threads to read\" for channel info).\n// What it does:\n//   1. Threads become one conversation each (a decision usually lives across\n//      several replies, not one message).\n//   2. Single messages in the same channel within 30 minutes are merged.\n//   3. Skips the brain's own replies and questions sent to the brain.\n//   4. Masks emails and phone numbers. Tags source, date, department, readers.\n// Seeded history: W0 stores the \"story date\" in Slack message metadata\n// (event_type atliq_seed), because Slack can't backdate messages.\n\nconst cfg = $('Config(address-keeper)').first().json;\nconst READERS = {\n  sales: 'all', product: 'all', hr: 'all', company: 'all',\n  marketing: 'marketing,sales,leadership',\n  finance: 'finance,leadership',\n  leadership: 'leadership',\n};\nconst GAP_SECONDS = 30 * 60;\n\nfunction maskPII(t) {\n  return String(t || '')\n    .replace(/<mailto:[^|>]+\\|([^>]+)>/g, '$1')                 // Slack wraps emails\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[EMAIL]')\n    .replace(/(?:\\+?91[\\s-]?)?\\b[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[PHONE]');\n}\nfunction storyDate(m) {\n  const d = m.metadata && m.metadata.event_type === 'atliq_seed' && m.metadata.event_payload && m.metadata.event_payload.original_date;\n  return d || new Date(Number(m.ts) * 1000).toISOString().slice(0, 10);\n}\nfunction author(m) {\n  return m.username || (m.user_profile && m.user_profile.real_name) || (m.user ? `<@${m.user}>` : 'unknown');\n}\nfunction keep(m) {\n  const seeded = m.metadata && m.metadata.event_type === 'atliq_seed';\n  if (m.bot_id && !seeded) return false;                                  // brain's own replies\n  if (cfg.brain_bot_user_id && (m.text || '').includes(`<@${cfg.brain_bot_user_id}>`)) return false; // questions to the brain\n  return true;\n}\nconst fmtDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });\n\nconst convos = [];\nconst singles = {};\n$input.all().forEach((item, i) => {\n  const src = $('Pick threads to read').itemMatching(i).json;\n  const msgs = (item.json.messages || []).filter(keep);\n  if (!msgs.length) return;\n  if (msgs.length === 1) {\n    (singles[src.channel_id] = singles[src.channel_id] || []).push({ src, m: msgs[0] });\n  } else {\n    convos.push({ src, msgs, key: `${src.channel_id}:${src.ts}` });\n  }\n});\n// merge single messages that are close in time\nfor (const list of Object.values(singles)) {\n  list.sort((a, b) => Number(a.m.ts) - Number(b.m.ts));\n  let cur = null;\n  for (const s of list) {\n    if (cur && Number(s.m.ts) - Number(cur.msgs[cur.msgs.length - 1].ts) <= GAP_SECONDS && storyDate(s.m) === storyDate(cur.msgs[0])) {\n      cur.msgs.push(s.m);\n    } else {\n      cur = { src: s.src, msgs: [s.m], key: `${s.src.channel_id}:${s.m.ts}` };\n      convos.push(cur);\n    }\n  }\n}\n\nreturn convos.map(c => {\n  const dept = c.src.channel_name.toLowerCase();\n  const first = storyDate(c.msgs[0]);\n  const last = storyDate(c.msgs[c.msgs.length - 1]);\n  const title = `#${c.src.channel_name} ${c.msgs.length > 1 ? 'thread' : 'message'}, ${fmtDate(first)}`;\n  const body = c.msgs.map(m => `${author(m)}: ${m.text}`).join('\\n');\n  const url = cfg.slack_workspace_url\n    ? `${cfg.slack_workspace_url}/archives/${c.src.channel_id}/p${c.msgs[0].ts.replace('.', '')}`\n    : '';\n  return {\n    json: {\n      text: maskPII(`${title}\\n${body}`),\n      metadata: {\n        source: 'slack', source_id: c.key, title, url,\n        department: dept, readers: READERS[dept] || 'leadership',\n        doc_type: 'chat', updated_at: last,\n      },\n    },\n  };\n});\n"
+      },
+      "id": "81c0f2a6-02f5-5781-bf11-83cc248692e3",
+      "name": "Group into conversations, mask, tag (Slack)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW1sStoreMem",
+          "cachedResultName": "W1s Store in memory (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "49cd767b-09cc-5fb0-99e9-4b77c2858558",
+      "name": "Store in memory (Slack)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1904,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into sync_state (source, last_synced_at)\nselect 'slack:' || (c->>'channel_name'), now() from brain_config, jsonb_array_elements(channels) c\non conflict (source) do update set last_synced_at = excluded.last_synced_at;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "84404be1-8dae-5647-9693-fa1fc057f93e",
+      "name": "Mark Slack synced",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2144,
+        480
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Build 2. Learn\nEvery hour: only what changed.\n- **Drive:** changed docs, exported as text, cleaned, personal data masked, tagged with department, readers, date.\n- **Slack:** threads with new activity, grouped into conversations.\n- **Forget:** docs deleted from Drive are removed from memory.\n\nFile names start with the department: `finance__...` decides who can read it.",
+        "height": 260,
+        "width": 560,
+        "color": 5
+      },
+      "id": "a3346c84-23b4-5d50-9ce0-43bc29db4b2d",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -368
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "dec0c883-69fd-572c-b257-46784fdf5832",
+      "name": "Run now (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from brain_config where id = 1;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "7a7a8757-4634-59f2-98b9-5592bbb82d91",
+      "name": "Config(address-keeper)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        224,
+        304
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Read last sync (Drive)": {
+      "main": [
+        [
+          {
+            "node": "Find changed Drive files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find changed Drive files": {
+      "main": [
+        [
+          {
+            "node": "Download as text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download as text": {
+      "main": [
+        [
+          {
+            "node": "Read text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read text": {
+      "main": [
+        [
+          {
+            "node": "Clean, mask, tag (Drive)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean, mask, tag (Drive)": {
+      "main": [
+        [
+          {
+            "node": "Store in memory (Drive)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store in memory (Drive)": {
+      "main": [
+        [
+          {
+            "node": "Mark Drive synced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List all Drive files": {
+      "main": [
+        [
+          {
+            "node": "Collect file ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect file ids": {
+      "main": [
+        [
+          {
+            "node": "Forget deleted docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack channels": {
+      "main": [
+        [
+          {
+            "node": "Read last sync (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read last sync (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Read channel history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read channel history": {
+      "main": [
+        [
+          {
+            "node": "Pick threads to read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick threads to read": {
+      "main": [
+        [
+          {
+            "node": "Read thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read thread": {
+      "main": [
+        [
+          {
+            "node": "Group into conversations, mask, tag (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group into conversations, mask, tag (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Store in memory (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store in memory (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Mark Slack synced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Config(address-keeper)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (manual)": {
+      "main": [
+        [
+          {
+            "node": "Config(address-keeper)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config(address-keeper)": {
+      "main": [
+        [
+          {
+            "node": "Read last sync (Drive)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "List all Drive files",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "90654f1e-37e6-42ab-868d-6fab1c82501c",
+  "nodeGroups": [],
+  "id": "atliqW1Learn0000",
+  "tags": []
+}

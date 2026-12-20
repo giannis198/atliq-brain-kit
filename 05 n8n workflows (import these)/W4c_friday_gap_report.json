@@ -1,0 +1,179 @@
+{
+  "name": "W4c Improve: Friday gap report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                5
+              ],
+              "triggerAtHour": 16
+            }
+          ]
+        }
+      },
+      "id": "a36ca6f4-f749-5095-b13d-aba34aba4fb4",
+      "name": "Friday 4 pm",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from brain_config where id = 1;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "1aeefba5-dabb-5961-9965-09158c645a74",
+      "name": "Config",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        304
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select question, department, status, answered_by from unanswered_questions where asked_at > now() - interval '7 days' order by department, asked_at;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "0abf2bdc-e54c-54f7-9398-9ca139dcc734",
+      "name": "This week's unanswered questions",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        480,
+        304
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.question);\nconst open = rows.filter(r => r.status === 'open');\nconst answered = rows.filter(r => r.status === 'answered');\nlet text = `*Brain gap report, week ending ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}*\\n`;\ntext += `${rows.length} questions the brain couldn't answer this week. ${answered.length} answered by owners, ${open.length} still open.\\n`;\nif (open.length) text += `\\n*Still open (documentation gaps):*\\n` + open.map(r => `- ${r.question} _(${r.department})_`).join('\\n');\nif (answered.length) text += `\\n\\n*Now in memory:*\\n` + answered.map(r => `- ${r.question} _(answered by ${r.answered_by})_`).join('\\n');\nreturn [{ json: { text } }];"
+      },
+      "id": "900b56f6-63db-53b9-805a-1a74da99f795",
+      "name": "Write the report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.leadership_channel_id }}"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "mrkdwn": true
+        }
+      },
+      "id": "80f26a82-04af-5888-b0a0-de9968406b91",
+      "name": "Post to #leadership",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        960,
+        304
+      ],
+      "webhookId": "ef85b02b-bd33-405e-bf2c-6fe40285abc4",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Friday 4 pm": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "This week's unanswered questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "This week's unanswered questions": {
+      "main": [
+        [
+          {
+            "node": "Write the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the report": {
+      "main": [
+        [
+          {
+            "node": "Post to #leadership",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "a442d1d1-903e-4914-b21b-eab0123249b7",
+  "nodeGroups": [],
+  "id": "atliqW4cGapReprt",
+  "tags": []
+}

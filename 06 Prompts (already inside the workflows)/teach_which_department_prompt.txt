@@ -1,0 +1,7 @@
+Someone at AtliQ asked the company brain to remember this:
+"{{ $json.fact }}"
+
+Which department owns this kind of information? Answer with exactly one word from this list and nothing else:
+product, sales, finance, marketing, hr, leadership, company
+
+Hints: refunds, returns, warranty, pricing rules and product policies belong to product. Discounts, deals and customers belong to sales. Margins, budget approvals and costs belong to finance. Campaigns and co-op spend belong to marketing. Leave and people policies belong to hr.

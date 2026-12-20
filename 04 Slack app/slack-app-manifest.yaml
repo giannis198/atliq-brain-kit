@@ -1,0 +1,28 @@
+# Company brain Slack app. Replace YOUR-DOMAIN with your n8n address (no https://) before pasting.
+display_information:
+  name: AtliQ Brain
+  description: AtliQ Hardware's company memory. Mention @AtliQ Brain with a question.
+  background_color: "#1e5eff"
+features:
+  bot_user:
+    display_name: AtliQ Brain
+    always_online: true
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - channels:history
+      - channels:read
+      - chat:write
+      - chat:write.public
+      - chat:write.customize
+      - im:write
+      - users:read
+      - users:read.email
+settings:
+  interactivity:
+    is_enabled: true
+    request_url: https://YOUR-DOMAIN/webhook-waiting-slack
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

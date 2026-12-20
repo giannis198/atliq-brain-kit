@@ -1,0 +1,122 @@
+{
+  "name": "W1b Alerts: errors to #brain-alerts",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "443065c1-6f35-59ef-a390-4ff889fca25b",
+      "name": "When any workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from brain_config where id = 1;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "e7c588d6-a11c-5534-90a3-95d58d85a6ad",
+      "name": "Config",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        304
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.alerts_channel_id }}"
+        },
+        "text": "=:rotating_light: *{{ $('When any workflow fails').item.json.workflow.name }}* failed\n*Node:* {{ $('When any workflow fails').item.json.execution.lastNodeExecuted }}\n*Error:* {{ $('When any workflow fails').item.json.execution.error.message }}\n<{{ $('When any workflow fails').item.json.execution.url }}|Open the failed run>",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "mrkdwn": true
+        }
+      },
+      "id": "7aa21632-db12-53a3-a0e1-61e98b2761d1",
+      "name": "Post to #brain-alerts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        480,
+        304
+      ],
+      "webhookId": "11a4fe3d-9218-42ec-b4b3-137e01e62311",
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Alerts\nEvery other workflow points here (Settings > Error workflow). Nodes already retry on their own; this fires only when a run really fails.",
+        "height": 180,
+        "width": 420,
+        "color": 7
+      },
+      "id": "033c537a-60bb-5f86-b6e9-7499045bf7a7",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        64
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When any workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Post to #brain-alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "a650581a-47a9-403b-b32d-50a36031e769",
+  "nodeGroups": [],
+  "id": "atliqW1bAlerts00",
+  "tags": []
+}

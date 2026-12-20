@@ -1,0 +1,250 @@
+{
+  "name": "W2s Search memory with access check (sub-workflow)",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "query"
+            },
+            {
+              "name": "role"
+            }
+          ]
+        }
+      },
+      "id": "2c16304d-978f-5797-8b56-9bd57e3dde4b",
+      "name": "When called by the agent",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "documents",
+          "cachedResultName": "documents"
+        },
+        "prompt": "={{ $json.query }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "role",
+                "value": "={{ $json.role }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "6365d9cc-7747-5cd5-bc3e-4e7502b1846e",
+      "name": "Search what this person can see",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "o75Q9ggvQkO6bksV",
+          "name": "Supabase API (service role)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "017ad0a3-465c-5fd0-b2ab-bb647118b900",
+      "name": "Gemini embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        272,
+        528
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Lw78G6GqzMMJu6LY",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node · W2s Search memory · \"Collect allowed\"\n// Mode: Run Once for All Items\n// Input: results of the search FILTERED by the asker's role.\n// Output: one item { allowed: [...] } so the next search runs once.\nconst allowed = [];\nfor (const it of $input.all()) {\n  const d = it.json.document;\n  if (!d) continue;                        // search returned nothing\n  const m = d.metadata || {};\n  allowed.push({\n    key: (m.source_id || '') + '|' + d.pageContent.slice(0, 80),\n    title: m.title, url: m.url, doc_type: m.doc_type, updated_at: m.updated_at,\n    department: m.department, text: d.pageContent, score: it.json.score,\n  });\n}\nreturn [{ json: { allowed } }];\n"
+      },
+      "id": "b5225661-d56f-5e4f-bec0-a22b9e42a433",
+      "name": "Collect allowed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "tableName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "documents",
+          "cachedResultName": "documents"
+        },
+        "prompt": "={{ $('When called by the agent').first().json.query }}",
+        "topK": 6,
+        "options": {}
+      },
+      "id": "c25136b8-d3f1-59e8-8b60-212be1479111",
+      "name": "Search everything (count only)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "o75Q9ggvQkO6bksV",
+          "name": "Supabase API (service role)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "58be7aa0-dbb2-5a89-ad24-8098f0de7caa",
+      "name": "Gemini embeddings (2)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        752,
+        528
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Lw78G6GqzMMJu6LY",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Code node · W2s Search memory · \"Build answer for the agent\"\n// Mode: Run Once for All Items\n// Input: results of the UNFILTERED search (used only to count what the asker\n//        can't see). The filtered results were saved by \"Collect allowed\".\n// Output: one item { response } that the AI Agent reads as the tool result.\n// The agent never sees restricted text. It only learns which departments\n// hold matching documents it can't access, so it can say who to ask.\n\nconst allowed = $('Collect allowed').first().json.allowed;\nconst role = $('When called by the agent').first().json.role;\nconst MIN_SCORE = 0.55;   // tune after testing with your embedding model\n\nconst seen = new Set(allowed.map(a => a.key));\nconst restricted = {};\nfor (const it of $input.all()) {\n  const d = it.json.document;\n  if (!d || (it.json.score ?? 0) < MIN_SCORE) continue;\n  const key = (d.metadata?.source_id || '') + '|' + d.pageContent.slice(0, 80);\n  if (seen.has(key)) continue;\n  const readers = String(d.metadata?.readers || '').split(',').map(s => s.trim());\n  if (readers.includes('all') || readers.includes(role)) continue; // they may read it; it only ranked lower\n  const dept = d.metadata?.department || 'another';\n  restricted[dept] = (restricted[dept] || 0) + 1;\n}\n\nlet response = '';\nif (allowed.length) {\n  response += allowed.map((a, n) =>\n    `[${n + 1}] ${a.title} (${a.doc_type}, ${a.updated_at}) ${a.url}\\n${a.text}`).join('\\n\\n');\n} else {\n  response += 'No matching documents this person can see.';\n}\nconst depts = Object.keys(restricted);\nif (depts.length) {\n  response += `\\n\\nACCESS NOTE: there are also matching documents in ${depts.join(', ')} that this person can't open. ` +\n    `Do not guess their content. Reply politely and never mention the person's role or access level. Say the information sits with the ${depts.join(' / ')} team, so you can't share it here, and name who can help.`;\n}\nreturn [{ json: { response } }];\n"
+      },
+      "id": "d16ec63d-a0fc-50b5-9511-60efc7745cb5",
+      "name": "Build answer for the agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Search with access check\nThe role comes from the workflow (people table), never from the model.\n1. Search filtered by role (what the person may see).\n2. Search unfiltered, used ONLY to count matches in other departments.\nThe agent gets the allowed text plus an ACCESS NOTE, never restricted text.",
+        "height": 220,
+        "width": 560,
+        "color": 7
+      },
+      "id": "5f953b92-cc23-5ced-99eb-49d9e02a3112",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        32
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When called by the agent": {
+      "main": [
+        [
+          {
+            "node": "Search what this person can see",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search what this person can see": {
+      "main": [
+        [
+          {
+            "node": "Collect allowed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect allowed": {
+      "main": [
+        [
+          {
+            "node": "Search everything (count only)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search everything (count only)": {
+      "main": [
+        [
+          {
+            "node": "Build answer for the agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search what this person can see",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini embeddings (2)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search everything (count only)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "atliqW1bAlerts00"
+  },
+  "versionId": "e4fcef02-c87d-46ba-8fc1-f63bfacb2b45",
+  "nodeGroups": [],
+  "id": "atliqW2sSearch00",
+  "tags": []
+}

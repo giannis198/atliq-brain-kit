@@ -1,0 +1,217 @@
+{
+  "name": "W0 Seed Slack history (run once)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "46a69d6e-0172-5496-81e5-3b6559c6e43e",
+      "name": "Run once to seed Slack",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from brain_config where id = 1;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "ece53d55-c9fc-5a41-a76d-bd81b10aa905",
+      "name": "Config",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        304
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "uGNk9z8FSgJaZrmj",
+          "name": "Supabase Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const SEED = [\n{\n\"channel\": \"sales\",\n\"date\": \"2026-02-02\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Sales Playbook 2026 is in the Sales folder on Drive. Please read the discount approval matrix before your next partner meeting.\"\n},\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"Read it. The 5% line for managers is clear.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-02-16\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"Weekly: Reliance Digital confirmed a 600 unit order of business laptops for March.\"\n},\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Nice. Make sure stock is blocked in Chennai warehouse.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-03-12\",\n\"key\": \"refund_15_days\",\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Reminder team: bulk order refunds are 15 days from delivery. Please don't promise more to partners.\"\n},\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"Noted.\"\n},\n{\n\"username\": \"Arjun Das (Sales Intern)\",\n\"icon_emoji\": \":seedling:\",\n\"text\": \"Does 15 days count from invoice date or delivery date?\"\n},\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Delivery date.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-04-07\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"Vijay Sales asking for extra stock of personal laptops for summer. 250 units.\"\n},\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Approved, normal terms.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-05-11\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"A partner asked for a refund on 12 units after 20 days. Declined per the 15 day rule.\"\n},\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Correct call.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-06-15\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Q2 partner scorecards are up. Expression and Flipkart still lead India. Croma is flat.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-07-08\",\n\"key\": \"croma_deal\",\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Croma wants 8% off our gaming laptops in their South India stores for Jul to Sep. In return they give us front-shelf placement in 42 stores plus end-cap displays in the 12 biggest. It is above 5%, so I need COO approval. @Bruce\"\n},\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"Front shelf in 42 stores is big for gaming. Their footfall in Bengaluru is huge.\"\n},\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Approved, for Jul to Sep only. No discount on other categories. Let's review the numbers with finance in October before any renewal.\"\n},\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Thanks Bruce. Starts 15 July. I'll put the one-page summary in the Sales folder.\"\n},\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"I'll update the Croma South price list today.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-07-10\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Croma agreement summary uploaded to Drive (Sales folder).\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-07-22\",\n\"key\": \"pii_demo\",\n\"messages\": [\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"Croma Koramangala store manager is Suresh Kumar, call him for display issues: 98450 12345, suresh.kumar@croma-demo.in\"\n},\n{\n\"username\": \"Arjun Das (Sales Intern)\",\n\"icon_emoji\": \":seedling:\",\n\"text\": \"Saved, thanks!\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-07-29\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Arjun Das (Sales Intern)\",\n\"icon_emoji\": \":seedling:\",\n\"text\": \"First week of the Croma promo: end-caps are live in 12 stores, sent photos to marketing.\"\n},\n{\n\"username\": \"Meera Shah (Marketing)\",\n\"icon_emoji\": \":loudspeaker:\",\n\"text\": \"Looks great, thanks Arjun.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-08-19\",\n\"key\": \"croma_dispute\",\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Escalation from Croma: their Bengaluru stores say our gaming laptops are about Rs 4,000 cheaper on Amazon during the Freedom Sale. They have paused gaming laptop reorders from 18 Aug until we fix price parity.\"\n},\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"That Amazon price is a marketplace seller discount, not ours.\"\n},\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Doesn't matter to them. Their shelf looks expensive next to the online price.\"\n},\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Rahul, get me options by Friday. No extra discount without finance.\"\n},\n{\n\"username\": \"Rakesh Iyer (CFO)\",\n\"icon_emoji\": \":moneybag:\",\n\"text\": \"Agree with Bruce. Do not go beyond the 8% already agreed. I'll share the numbers in #finance.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-08-28\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Update on Croma: we are asking online sellers to follow a minimum advertised price. Croma reorders still paused.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-09-16\",\n\"key\": \"croma_resumed\",\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Croma resumed gaming laptop reorders from 15 Sep after the minimum advertised price was agreed with the big online sellers.\"\n},\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"Finally. But we lost most of August and half of September.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-10-06\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Croma Q3 looks weak, especially gaming laptops. Waiting for finance's margin review before we talk renewal.\"\n},\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Yes, no renewal until Rakesh's review is done.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-10-20\",\n\"key\": \"rahul_resigns\",\n\"messages\": [\n{\n\"username\": \"Rahul Menon (Sales)\",\n\"icon_emoji\": \":handshake:\",\n\"text\": \"Personal news, folks: I've resigned. My last day is 30 November. I'll hand over the Croma and Reliance Digital accounts to Sameer.\"\n},\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"We'll miss you Rahul!\"\n},\n{\n\"username\": \"Arjun Das (Sales Intern)\",\n\"icon_emoji\": \":seedling:\",\n\"text\": \"All the best Rahul.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-10-26\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"Flipkart Big Billion Days: gaming laptops sold out twice. Restock request raised.\"\n}\n]\n},\n{\n\"channel\": \"sales\",\n\"date\": \"2026-11-02\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Arjun Das (Sales Intern)\",\n\"icon_emoji\": \":seedling:\",\n\"text\": \"Is there a template for partner scorecards?\"\n},\n{\n\"username\": \"Sameer Khan (Sales)\",\n\"icon_emoji\": \":chart_with_upwards_trend:\",\n\"text\": \"Yes, in the Sales folder. Copy last month's.\"\n}\n]\n},\n{\n\"channel\": \"marketing\",\n\"date\": \"2026-04-14\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Meera Shah (Marketing)\",\n\"icon_emoji\": \":loudspeaker:\",\n\"text\": \"Brand guidelines refreshed. AtliQ is always written with a capital Q. Kit is in Drive.\"\n},\n{\n\"username\": \"Divya Menon (Marketing)\",\n\"icon_emoji\": \":art:\",\n\"text\": \"Updated the Canva templates.\"\n}\n]\n},\n{\n\"channel\": \"marketing\",\n\"date\": \"2026-05-20\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Divya Menon (Marketing)\",\n\"icon_emoji\": \":art:\",\n\"text\": \"Summer campaign results: 2.1x return on ad spend on Flipkart, 1.4x on Instagram.\"\n},\n{\n\"username\": \"Meera Shah (Marketing)\",\n\"icon_emoji\": \":loudspeaker:\",\n\"text\": \"Good. Let's shift more to Flipkart next time.\"\n}\n]\n},\n{\n\"channel\": \"marketing\",\n\"date\": \"2026-07-02\",\n\"key\": \"festive_plan\",\n\"messages\": [\n{\n\"username\": \"Meera Shah (Marketing)\",\n\"icon_emoji\": \":loudspeaker:\",\n\"text\": \"Q3 festive plan is approved and in Drive. Co-op budget is USD 1.2M. Croma gets 40% because of the front-shelf deal for gaming laptops.\"\n},\n{\n\"username\": \"Divya Menon (Marketing)\",\n\"icon_emoji\": \":art:\",\n\"text\": \"I'll brief the Croma South team on the displays.\"\n}\n]\n},\n{\n\"channel\": \"marketing\",\n\"date\": \"2026-07-24\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Divya Menon (Marketing)\",\n\"icon_emoji\": \":art:\",\n\"text\": \"End-cap creatives for Croma are printed and shipped.\"\n}\n]\n},\n{\n\"channel\": \"marketing\",\n\"date\": \"2026-08-21\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Divya Menon (Marketing)\",\n\"icon_emoji\": \":art:\",\n\"text\": \"Croma has paused gaming laptop reorders, so our end-caps are showing laptops they don't have in stock.\"\n},\n{\n\"username\": \"Meera Shah (Marketing)\",\n\"icon_emoji\": \":loudspeaker:\",\n\"text\": \"Ugh. Let's pause the Croma in-store spend for now.\"\n}\n]\n},\n{\n\"channel\": \"marketing\",\n\"date\": \"2026-09-09\",\n\"key\": \"festive_shift\",\n\"messages\": [\n{\n\"username\": \"Meera Shah (Marketing)\",\n\"icon_emoji\": \":loudspeaker:\",\n\"text\": \"Decision: we are moving festive co-op spend away from Croma. Croma's share goes from 40% to 15%. The difference goes to Amazon and Flipkart for Great Indian Festival and Big Billion Days. Reason: Croma paused gaming laptop reorders and online is converting much better.\"\n},\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Agreed. Go ahead.\"\n},\n{\n\"username\": \"Divya Menon (Marketing)\",\n\"icon_emoji\": \":art:\",\n\"text\": \"Updating the media plan today.\"\n}\n]\n},\n{\n\"channel\": \"marketing\",\n\"date\": \"2026-10-05\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Divya Menon (Marketing)\",\n\"icon_emoji\": \":art:\",\n\"text\": \"Diwali creatives are live on Amazon and Flipkart.\"\n},\n{\n\"username\": \"Meera Shah (Marketing)\",\n\"icon_emoji\": \":loudspeaker:\",\n\"text\": \"Thanks Divya.\"\n}\n]\n},\n{\n\"channel\": \"marketing\",\n\"date\": \"2026-10-29\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Meera Shah (Marketing)\",\n\"icon_emoji\": \":loudspeaker:\",\n\"text\": \"Early festive results: online up strongly, Croma South weak. Full report next week.\"\n}\n]\n},\n{\n\"channel\": \"finance\",\n\"date\": \"2026-04-03\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Rakesh Iyer (CFO)\",\n\"icon_emoji\": \":moneybag:\",\n\"text\": \"Reminder: March month-end close is due by 7 April.\"\n}\n]\n},\n{\n\"channel\": \"finance\",\n\"date\": \"2026-06-10\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Rakesh Iyer (CFO)\",\n\"icon_emoji\": \":moneybag:\",\n\"text\": \"GST filing for May is done.\"\n}\n]\n},\n{\n\"channel\": \"finance\",\n\"date\": \"2026-08-20\",\n\"key\": \"finance_dispute\",\n\"messages\": [\n{\n\"username\": \"Rakesh Iyer (CFO)\",\n\"icon_emoji\": \":moneybag:\",\n\"text\": \"On the Croma dispute: the 8% discount plus display costs already squeeze gaming laptop margins there. No further discount. Full review in October.\"\n}\n]\n},\n{\n\"channel\": \"finance\",\n\"date\": \"2026-09-30\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Rakesh Iyer (CFO)\",\n\"icon_emoji\": \":moneybag:\",\n\"text\": \"Q3 close starts tomorrow. Please submit all partner credit notes by 3 October.\"\n}\n]\n},\n{\n\"channel\": \"finance\",\n\"date\": \"2026-10-12\",\n\"key\": \"margin_review\",\n\"messages\": [\n{\n\"username\": \"Rakesh Iyer (CFO)\",\n\"icon_emoji\": \":moneybag:\",\n\"text\": \"Croma margin review is done, doc is in the Finance folder. Short version: gross margin on gaming laptops at Croma fell from 22% to 13% after the 8% discount and display costs. At current volumes the deal does not pay back. I recommend we don't renew on the same terms.\"\n},\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Thanks Rakesh. Let's take renewal to the leadership sync.\"\n}\n]\n},\n{\n\"channel\": \"finance\",\n\"date\": \"2026-11-04\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Rakesh Iyer (CFO)\",\n\"icon_emoji\": \":moneybag:\",\n\"text\": \"Travel expense claims for October are due by Friday.\"\n}\n]\n},\n{\n\"channel\": \"leadership\",\n\"date\": \"2026-09-14\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Leadership sync notes: festive plan shifted toward online, Croma dispute being handled by Rahul with finance.\"\n}\n]\n},\n{\n\"channel\": \"leadership\",\n\"date\": \"2026-10-13\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Croma renewal is on hold. We'll decide after Rakesh's margin review is discussed next week.\"\n}\n]\n},\n{\n\"channel\": \"leadership\",\n\"date\": \"2026-10-27\",\n\"key\": \"handover\",\n\"messages\": [\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Weekly: Rahul leaves on 30 Nov. Sameer takes over Croma and Reliance Digital. Kavya, please set up Rahul's exit conversation.\"\n},\n{\n\"username\": \"Kavya Nair (HR)\",\n\"icon_emoji\": \":busts_in_silhouette:\",\n\"text\": \"Scheduled for 25 Nov.\"\n}\n]\n},\n{\n\"channel\": \"leadership\",\n\"date\": \"2026-11-03\",\n\"key\": \"mission\",\n\"messages\": [\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Board meeting recap: our stock is down 18% this year. The board's message: our people use AI, but our company is not AI-first. Not our product, not our processes, not our technology. Tony and Peter are leading Mission AI First. 14 days to a working prototype.\"\n},\n{\n\"username\": \"Tony Sharma (Data & AI)\",\n\"icon_emoji\": \":robot_face:\",\n\"text\": \"On it. Peter and I start today.\"\n},\n{\n\"username\": \"Peter Pandey (Analyst)\",\n\"icon_emoji\": \":bar_chart:\",\n\"text\": \"Pulling the sales data and the Slack history together.\"\n}\n]\n},\n{\n\"channel\": \"leadership\",\n\"date\": \"2026-11-05\",\n\"key\": null,\n\"messages\": [\n{\n\"username\": \"Bruce Haryali (COO)\",\n\"icon_emoji\": \":briefcase:\",\n\"text\": \"Question I keep getting: what did we agree with Croma in July, and was it worth it? I want a straight answer in seconds, not in two days.\"\n}\n]\n}\n];\n// Map channel names to ids from brain_config.channels\nconst ids = Object.fromEntries(($('Config').first().json.channels || []).map(c => [c.channel_name, c.channel_id]));\nreturn SEED.map(t => {\n  if (!ids[t.channel]) throw new Error(`No channel id for #${t.channel} in brain_config.channels`);\n  return { json: { channel: ids[t.channel], original_date: t.date, parent: t.messages[0], replies: t.messages.slice(1) } };\n});"
+      },
+      "id": "04d7a467-41f9-59c2-a127-5adc32334275",
+      "name": "Seed threads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $json.channel, text: $json.parent.text, username: $json.parent.username, icon_emoji: $json.parent.icon_emoji, metadata: { event_type: 'atliq_seed', event_payload: { original_date: $json.original_date } } }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1200
+            }
+          }
+        }
+      },
+      "id": "e0e68161-cab3-517a-9771-f097daccedb8",
+      "name": "Post first message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        304
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const threads = $('Seed threads').all();\nconst out = [];\n$input.all().forEach((r, i) => {\n  if (!r.json.ok) throw new Error('Slack said: ' + r.json.error);\n  const t = threads[i].json;\n  for (const m of t.replies) out.push({ json: { channel: r.json.channel, thread_ts: r.json.ts, original_date: t.original_date, ...m } });\n});\nreturn out;"
+      },
+      "id": "5d686e0c-2d20-5327-bcfe-ea99b7c2f6c6",
+      "name": "Prepare replies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: $json.channel, thread_ts: $json.thread_ts, text: $json.text, username: $json.username, icon_emoji: $json.icon_emoji, metadata: { event_type: 'atliq_seed', event_payload: { original_date: $json.original_date } } }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1200
+            }
+          }
+        }
+      },
+      "id": "8c72fbe8-6291-596f-a8a7-2e23e85d299c",
+      "name": "Post replies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        304
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "zqG07wyi49oc6T5h",
+          "name": "AtliQ Brain Slack bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Seed Slack history (run ONCE)\nPosts 36 threads (69 messages) into #sales #marketing #finance #leadership as the AtliQ team (custom name and emoji).\nSlack can't backdate messages, so each one carries its story date in message metadata. Learn (W1) reads that date.\nTakes about 2 minutes. Running it twice posts everything twice.",
+        "height": 200,
+        "width": 560,
+        "color": 3
+      },
+      "id": "09cb51a3-b9df-5073-8944-0a20970951ce",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        48
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Run once to seed Slack": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Seed threads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seed threads": {
+      "main": [
+        [
+          {
+            "node": "Post first message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post first message": {
+      "main": [
+        [
+          {
+            "node": "Prepare replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare replies": {
+      "main": [
+        [
+          {
+            "node": "Post replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "db814b86-a4eb-4617-a21c-88bcd6bdaecd",
+  "nodeGroups": [],
+  "id": "atliqW0SeedSlack",
+  "tags": []
+}
