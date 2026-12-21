@@ -7,18 +7,18 @@ description: Migrate n8n workflow JSON files between chat platforms (Slack→Mat
 
 ## Node type mapping (Slack → Mattermost)
 
-| Slack | Mattermost |
-|---|---|
-| `n8n-nodes-base.slack` | `n8n-nodes-base.mattermost` |
+| Slack                         | Mattermost                                        |
+| ----------------------------- | ------------------------------------------------- |
+| `n8n-nodes-base.slack`        | `n8n-nodes-base.mattermost`                       |
 | `n8n-nodes-base.slackTrigger` | Mattermost trigger (community package or webhook) |
 
 ## API endpoint mapping
 
-| Slack | Mattermost |
-|---|---|
-| `https://slack.com/api/chat.postMessage` | `POST /api/v4/posts` |
+| Slack                                         | Mattermost                        |
+| --------------------------------------------- | --------------------------------- |
+| `https://slack.com/api/chat.postMessage`      | `POST /api/v4/posts`              |
 | `https://slack.com/api/conversations.history` | `GET /api/v4/channels/{id}/posts` |
-| `https://slack.com/api/conversations.replies` | `GET /api/v4/posts/{id}` |
+| `https://slack.com/api/conversations.replies` | `GET /api/v4/posts/{id}`          |
 
 Auth: `Authorization: Bearer <xoxb-token>` → `Authorization: Bearer <mattermost-token>`
 
@@ -55,6 +55,7 @@ for f in glob.glob('*.json'):
 ## sendAndWait replacement pattern
 
 Slack `sendAndWait` has no native Mattermost equivalent. Replace with:
+
 1. HTTP Request node → POST interactive message to Mattermost with buttons
 2. Webhook node → wait for Mattermost outgoing webhook response
 3. Code node → parse response, route to approved/rejected branch

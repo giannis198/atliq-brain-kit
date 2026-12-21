@@ -15,7 +15,7 @@ postgres:
     - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     - POSTGRES_DB=${POSTGRES_DB}
   ports:
-    - "5433:5432"  # avoid host port conflicts
+    - "5433:5432" # avoid host port conflicts
   volumes:
     - postgres_data:/var/lib/postgresql/data
   healthcheck:

@@ -1,3 +1,12 @@
-:5678 {
-    reverse_proxy n8n:5678
+{
+    auto_https disable_redirects
+}
+
+:80 {
+    reverse_proxy mattermost:8065
+}
+
+:443 {
+    # TLS is terminated by Cloudflare — plain HTTP backend is fine
+    reverse_proxy mattermost:8065
 }

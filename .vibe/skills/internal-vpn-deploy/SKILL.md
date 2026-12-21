@@ -18,11 +18,11 @@ wireguard:
   image: linuxserver/wireguard:latest
   cap_add: [NET_ADMIN, SYS_MODULE]
   environment:
-    - SERVERURL=${VPN_DOMAIN}       # public IP or vpn.example.com
+    - SERVERURL=${VPN_DOMAIN} # public IP or vpn.example.com
     - SERVERPORT=51820
     - PEERS=exec1,exec2,exec3
     - INTERNAL_SUBNET=10.13.13.0/24
-    - ALLOWEDIPS=10.0.0.0/24       # office LAN subnet
+    - ALLOWEDIPS=10.0.0.0/24 # office LAN subnet
   ports:
     - "51820:51820/udp"
   volumes:
@@ -39,11 +39,18 @@ wireguard:
 ## Getting peer configs
 
 After `docker compose up`, exec configs are at:
+
 ```
 wireguard_config/peer_exec1/peer_exec1.conf
 ```
+
+eguard_config/peer_exec1/peer_exec1.conf
+
+```
+
 Distribute these files to executives — import into WireGuard app.
 
 ## When to add public exposure later
 
 Uncomment Caddy + cloudflared in compose, configure Cloudflare Tunnel public hostname → internal service. Keep Mattermost internal-only regardless.
+```
