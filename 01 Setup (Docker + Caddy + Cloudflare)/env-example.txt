@@ -4,9 +4,9 @@
 # Make one in PowerShell:  -join (1..48 | % { '{0:x}' -f (Get-Random -Maximum 16) })
 N8N_ENCRYPTION_KEY=
 
-# n8n internal hostname (used by Mattermost outgoing webhooks)
-# Internal only — not publicly exposed. Defaults to 'n8n' (Docker service name).
-N8N_INTERNAL_HOST=
+# Public domain for n8n (workflow engine)
+# e.g. n8n.example.com — must point to Cloudflare DNS, routed via Cloudflare Tunnel
+N8N_DOMAIN=
 
 # Public domain for Mattermost (the user chat app)
 # e.g. chat.example.com — must point to Cloudflare DNS, routed via Cloudflare Tunnel
@@ -16,8 +16,7 @@ CHAT_DOMAIN=
 # > copy the tunnel token from the generated docker run command
 CLOUDFLARE_TUNNEL_TOKEN=
 
-# WireGuard VPN for executives (internal access to n8n admin, Postgres, etc.)
-# Public hostname or IP that execs use to connect (e.g. vpn.example.com or 203.0.113.10)
+# WireGuard VPN for executives (optional, commented out in compose)
 VPN_DOMAIN=
 
 # Local Postgres (pgvector) — shared by n8n and Mattermost

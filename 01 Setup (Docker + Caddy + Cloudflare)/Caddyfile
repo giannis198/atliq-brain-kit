@@ -2,11 +2,16 @@
     auto_https disable_redirects
 }
 
-:80 {
+# Route by Host header — Cloudflare Tunnel forwards all to caddy:80
+{$CHAT_DOMAIN}:80 {
     reverse_proxy mattermost:8065
 }
 
-:443 {
-    # TLS is terminated by Cloudflare — plain HTTP backend is fine
+{$N8N_DOMAIN}:80 {
+    reverse_proxy n8n:5678
+}
+
+# Fallback
+:80 {
     reverse_proxy mattermost:8065
 }
