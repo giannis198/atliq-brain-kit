@@ -1,56 +1,44 @@
 ---
 name: internal-vpn-deploy
-description: Deploy services internal-only with WireGuard VPN for remote executive access. Use when setting up a LAN-only deployment where employees access services directly on internal IPs and executives connect via WireGuard VPN. No public internet exposure of chat or workflow services.
+description: Hybrid deployment — public Mattermost chat app via Cloudflare Tunnel + Caddy, internal-only n8n + Postgres, optional WireGuard VPN for executive admin access. Use when setting up a deployment where the chat app is publicly accessible to employees from anywhere, but n8n workflow engine and Postgres stay on the internal network.
 ---
 
-# Internal + VPN Deployment
+# Hybrid Public + Internal Deployment
 
 ## Access model
 
-- **Employees**: on office LAN → access services directly (e.g. `http://n8n.internal:5678`, `http://mattermost.internal:8065`)
-- **Executives**: WireGuard VPN → same internal network
-- **No public exposure**: no Cloudflare Tunnel, no open ports for chat/n8n
-
-## WireGuard service (commented until needed)
-
-```yaml
-wireguard:
-  image: linuxserver/wireguard:latest
-  cap_add: [NET_ADMIN, SYS_MODULE]
-  environment:
-    - SERVERURL=${VPN_DOMAIN} # public IP or vpn.example.com
-    - SERVERPORT=51820
-    - PEERS=exec1,exec2,exec3
-    - INTERNAL_SUBNET=10.13.13.0/24
-    - ALLOWEDIPS=10.0.0.0/24 # office LAN subnet
-  ports:
-    - "51820:51820/udp"
-  volumes:
-    - wireguard_config:/config
-  sysctls:
-    - net.ipv4.conf.all.src_valid_mark=1
 ```
+Internet → Cloudflare Tunnel → Caddy → Mattermost (public chat app)
+                                          │
+                                          │ outgoing webhook
+                                          ▼
+                                    n8n (internal, :5678)
+                                          │
+                                          ▼
+                                    Postgres (internal, :5433)
+```
+
+- **Mattermost**: public at `https://${CHAT_DOMAIN}` — employees access from anywhere
+- **n8n**: internal only — reached by Mattermost outgoing webhooks, admin via VPN/SSH tunnel
+- **Postgres**: internal only — n8n and Mattermost connect over Docker network
+- **WireGuard VPN** (optional): executives access n8n admin UI + Postgres from anywhere
+
+## Mattermost public exposure
+
+Caddy proxies to `mattermost:8065` on ports 80/443. TLS is terminated by Cloudflare (origin→Caddy is plain HTTP, Caddy→Mattermost is internal HTTP). Configure the Cloudflare Tunnel public hostname: `chat.example.com` → `http://caddy:80`.
+
+## n8n internal configuration
+
+- `N8N_PROTOCOL=http`, `N8N_HOST=n8n` (Docker service name)
+- Mattermost outgoing webhook points to `http://n8n:5678/webhook/<path>`
+- No public ports exposed for n8n
+- Admin access: SSH tunnel (`ssh -L 5678:localhost:5678 user@server`) or WireGuard VPN
+
+## WireGuard VPN (commented until needed)
+
+Same config as before — `SERVERURL`, `PEERS`, `INTERNAL_SUBNET`, `ALLOWEDIPS`. Executives get `.conf` files from `wireguard_config/peer_*/` volume.
 
 ## Finding ALLOWEDIPS on mobile
 
-- iPhone: Settings → Wi-Fi → (i) → IP + Subnet Mask → e.g. `192.168.1.0/24`
-- Android: Settings → Wi-Fi → network → Advanced → same
-
-## Getting peer configs
-
-After `docker compose up`, exec configs are at:
-
-```
-wireguard_config/peer_exec1/peer_exec1.conf
-```
-
-eguard_config/peer_exec1/peer_exec1.conf
-
-```
-
-Distribute these files to executives — import into WireGuard app.
-
-## When to add public exposure later
-
-Uncomment Caddy + cloudflared in compose, configure Cloudflare Tunnel public hostname → internal service. Keep Mattermost internal-only regardless.
-```
+- iPhone: Settings → Wi-Fi → (i) → IP + Subnet Mask
+- Android: Settings → Wi-Fi → network → Advanced
