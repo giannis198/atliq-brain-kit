@@ -288,7 +288,6 @@
       "parameters": {
         "url": "http://mattermost:8065/api/v4/channels/{{ $json.channel_id }}/posts",
         "authentication": "genericCredentialType",
-        "nodeCredentialType": "slackApi",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -346,7 +345,6 @@
       "parameters": {
         "url": "http://mattermost:8065/api/v4/posts/{{ $json.post_id }}",
         "authentication": "genericCredentialType",
-        "nodeCredentialType": "slackApi",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [

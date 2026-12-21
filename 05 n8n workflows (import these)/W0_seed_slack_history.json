@@ -54,10 +54,9 @@
         "method": "POST",
         "url": "http://mattermost:8065/api/v4/posts",
         "authentication": "genericCredentialType",
-        "nodeCredentialType": "slackApi",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ channel: $json.channel, text: $json.parent.text, username: $json.parent.username, icon_emoji: $json.parent.icon_emoji, metadata: { event_type: 'atliq_seed', event_payload: { original_date: $json.original_date } } }) }}",
+        "jsonBody": "={{ JSON.stringify({ channel_id: $json.channel, message: $json.parent.text, props: { event_type: 'atliq_seed', original_date: $json.original_date } }) }}",
         "options": {
           "batching": {
             "batch": {
@@ -101,10 +100,9 @@
         "method": "POST",
         "url": "http://mattermost:8065/api/v4/posts",
         "authentication": "genericCredentialType",
-        "nodeCredentialType": "slackApi",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ channel: $json.channel, thread_ts: $json.thread_ts, text: $json.text, username: $json.username, icon_emoji: $json.icon_emoji, metadata: { event_type: 'atliq_seed', event_payload: { original_date: $json.original_date } } }) }}",
+        "jsonBody": "={{ JSON.stringify({ channel_id: $json.channel, root_id: $json.thread_ts, message: $json.text, props: { event_type: 'atliq_seed', original_date: $json.original_date } }) }}",
         "options": {
           "batching": {
             "batch": {
