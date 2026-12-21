@@ -252,14 +252,14 @@
       "main": [
         [
           {
-            "node": "Ask the owner in Slack",
+            "node": "Ask the owner in Chat",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask the owner in Slack": {
+    "Ask the owner in Chat": {
       "main": [
         [
           {

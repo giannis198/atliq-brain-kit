@@ -147,7 +147,7 @@
   ],
   "pinData": {},
   "connections": {
-    "Run once to seed Slack": {
+    "Run once to seed Chat": {
       "main": [
         [
           {

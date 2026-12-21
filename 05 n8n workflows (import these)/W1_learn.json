@@ -592,18 +592,18 @@
         ]
       ]
     },
-    "Slack channels": {
+    "Chat channels": {
       "main": [
         [
           {
-            "node": "Read last sync (Slack)",
+            "node": "Read last sync (Chat)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read last sync (Slack)": {
+    "Read last sync (Chat)": {
       "main": [
         [
           {
@@ -640,29 +640,29 @@
       "main": [
         [
           {
-            "node": "Group into conversations, mask, tag (Slack)",
+            "node": "Group into conversations, mask, tag (Chat)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Group into conversations, mask, tag (Slack)": {
+    "Group into conversations, mask, tag (Chat)": {
       "main": [
         [
           {
-            "node": "Store in memory (Slack)",
+            "node": "Store in memory (Chat)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Store in memory (Slack)": {
+    "Store in memory (Chat)": {
       "main": [
         [
           {
-            "node": "Mark Slack synced",
+            "node": "Mark Chat synced",
             "type": "main",
             "index": 0
           }
@@ -705,7 +705,7 @@
             "index": 0
           },
           {
-            "node": "Slack channels",
+            "node": "Chat channels",
             "type": "main",
             "index": 0
           }

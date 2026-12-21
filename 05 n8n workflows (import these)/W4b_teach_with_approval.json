@@ -456,7 +456,7 @@
         []
       ]
     },
-    "Anthropic Chat Model": {
+    "LLM Chat Model": {
       "ai_languageModel": [
         [
           {

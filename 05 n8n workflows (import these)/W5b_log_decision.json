@@ -272,7 +272,7 @@
         ],
         [
           {
-            "node": "Result for Claude (rejected)",
+            "node": "Result for MCP client (rejected)",
             "type": "main",
             "index": 0
           }
@@ -316,7 +316,7 @@
       "main": [
         [
           {
-            "node": "Result for Claude",
+            "node": "Result for MCP client",
             "type": "main",
             "index": 0
           }

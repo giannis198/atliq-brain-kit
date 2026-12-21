@@ -292,7 +292,7 @@
         ]
       ]
     },
-    "Memory per Slack thread": {
+    "Memory per Chat thread": {
       "ai_memory": [
         [
           {
@@ -352,7 +352,7 @@
         []
       ]
     },
-    "Anthropic Chat Model": {
+    "LLM Chat Model": {
       "ai_languageModel": [
         [
           {
