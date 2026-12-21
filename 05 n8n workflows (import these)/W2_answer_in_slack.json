@@ -3,27 +3,20 @@
   "nodes": [
     {
       "parameters": {
-        "trigger": [
-          "app_mention"
-        ],
-        "watchWorkspace": true,
+        "httpMethod": "POST",
+        "path": "mattermost-trigger",
+        "responseMode": "responseNode",
         "options": {}
       },
       "id": "8f2eb2b0-ef1a-582a-828a-9db0978230b9",
       "name": "When someone mentions @AtliQ Brain",
-      "type": "n8n-nodes-base.slackTrigger",
+      "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
       "position": [
         0,
         304
       ],
-      "webhookId": "ad98d10a-7d95-453c-bbab-2a39ece9614f",
-      "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
-        }
-      }
+      "webhookId": "ad98d10a-7d95-453c-bbab-2a39ece9614f"
     },
     {
       "parameters": {
