@@ -16,6 +16,6 @@ CLOUDFLARE_TUNNEL_TOKEN=
 VPN_DOMAIN=
 
 # Local Postgres (pgvector) — used by both n8n workflows and the SQL setup scripts
-POSTGRES_USER=postgres
+POSTGRES_USER=
 POSTGRES_PASSWORD=
-POSTGRES_DB=atliq_brain
+POSTGRES_DB=
