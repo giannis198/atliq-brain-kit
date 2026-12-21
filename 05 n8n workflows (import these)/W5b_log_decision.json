@@ -79,7 +79,7 @@
       },
       "id": "9a35ab3a-65a8-5508-82ab-81821d1ece87",
       "name": "Ask the COO to approve",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         480,
@@ -89,7 +89,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },
@@ -195,14 +195,11 @@
           "value": "={{ $('Find the COO').item.json.leadership_channel_id }}"
         },
         "text": "=:white_check_mark: *Decision logged:* {{ $('When called').item.json.title }}\n{{ $('When called').item.json.detail }}\n_Approved by {{ $('Find the COO').item.json.coo_name }}. Requested from MCP client._",
-        "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "mrkdwn": true
-        }
+        "otherOptions": {}
       },
       "id": "ee1f80bd-0d87-50b7-8b49-693fe8201007",
       "name": "Announce in #leadership",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         1680,
@@ -212,7 +209,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },

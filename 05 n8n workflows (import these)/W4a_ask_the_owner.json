@@ -66,18 +66,16 @@
         },
         "text": "=I don't have that yet. I've asked {{ $json.owner_name.split(' ')[0] }} in {{ $('When called').item.json.department }}, I'll reply here when they answer.",
         "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "thread_ts": {
+          "post_id": {
             "replyValues": {
               "thread_ts": "={{ $('When called').item.json.thread_ts }}"
             }
-          },
-          "mrkdwn": true
+          }
         }
       },
       "id": "5c5f546c-8a20-5f20-bdb2-6310f6a5bb41",
       "name": "Tell the asker",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         480,
@@ -87,7 +85,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },
@@ -112,8 +110,8 @@
         }
       },
       "id": "2c9030ce-5004-5f33-af5f-0880a26df6ed",
-      "name": "Ask the owner in Slack",
-      "type": "n8n-nodes-base.slack",
+      "name": "Ask the owner in Chat",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         720,
@@ -123,7 +121,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },
@@ -196,18 +194,16 @@
         },
         "text": "={{ $('Turn the answer into memory').item.json.answer }}\n_(from {{ $('Turn the answer into memory').item.json.owner_name }}, just now. Saved to memory, so next time I'll know.)_",
         "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "thread_ts": {
+          "post_id": {
             "replyValues": {
               "thread_ts": "={{ $('When called').item.json.thread_ts }}"
             }
-          },
-          "mrkdwn": true
+          }
         }
       },
       "id": "412e229c-e91e-5796-a66a-e3ad5f7b2a4c",
       "name": "Answer in the thread",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         1680,
@@ -217,7 +213,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },

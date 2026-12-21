@@ -45,14 +45,11 @@
           "value": "={{ $json.alerts_channel_id }}"
         },
         "text": "=:rotating_light: *{{ $('When any workflow fails').item.json.workflow.name }}* failed\n*Node:* {{ $('When any workflow fails').item.json.execution.lastNodeExecuted }}\n*Error:* {{ $('When any workflow fails').item.json.execution.error.message }}\n<{{ $('When any workflow fails').item.json.execution.url }}|Open the failed run>",
-        "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "mrkdwn": true
-        }
+        "otherOptions": {}
       },
       "id": "7aa21632-db12-53a3-a0e1-61e98b2761d1",
       "name": "Post to #brain-alerts",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         480,
@@ -62,7 +59,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },

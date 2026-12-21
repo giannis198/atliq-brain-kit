@@ -61,7 +61,7 @@
         "contextWindowLength": 6
       },
       "id": "92089912-64a4-5b22-aa9b-632836c184bb",
-      "name": "Memory per Slack thread",
+      "name": "Memory per Chat thread",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [

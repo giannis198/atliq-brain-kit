@@ -1,10 +1,10 @@
 {
-  "name": "W0 Seed Slack history (run once)",
+  "name": "W0 Seed Chat history (run once)",
   "nodes": [
     {
       "parameters": {},
       "id": "46a69d6e-0172-5496-81e5-3b6559c6e43e",
-      "name": "Run once to seed Slack",
+      "name": "Run once to seed Chat",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
@@ -52,8 +52,8 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://slack.com/api/chat.postMessage",
-        "authentication": "predefinedCredentialType",
+        "url": "http://mattermost:8065/api/v4/posts",
+        "authentication": "genericCredentialType",
         "nodeCredentialType": "slackApi",
         "sendBody": true,
         "specifyBody": "json",
@@ -78,7 +78,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "AtliQ Brain Mattermost bot"
         }
       }
     },
@@ -98,8 +98,8 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://slack.com/api/chat.postMessage",
-        "authentication": "predefinedCredentialType",
+        "url": "http://mattermost:8065/api/v4/posts",
+        "authentication": "genericCredentialType",
         "nodeCredentialType": "slackApi",
         "sendBody": true,
         "specifyBody": "json",
@@ -124,7 +124,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "AtliQ Brain Mattermost bot"
         }
       }
     },

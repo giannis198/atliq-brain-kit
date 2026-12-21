@@ -1,5 +1,5 @@
 {
-  "name": "W2 Answer: @AtliQ Brain in Slack",
+  "name": "W2 Answer: @AtliQ Brain in Chat",
   "nodes": [
     {
       "parameters": {
@@ -418,18 +418,16 @@
         },
         "text": "={{ $json.answer }}",
         "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "thread_ts": {
+          "post_id": {
             "replyValues": {
               "thread_ts": "={{ $('Set role').item.json.thread_ts }}"
             }
-          },
-          "mrkdwn": true
+          }
         }
       },
       "id": "7730661f-75bd-5304-90a2-0c8c1677fccb",
       "name": "Reply in thread",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         1680,
@@ -439,7 +437,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },

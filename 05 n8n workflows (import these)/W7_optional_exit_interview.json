@@ -47,7 +47,7 @@
       },
       "id": "23eefadf-b4c6-51a7-9bb2-9097c7b6a98c",
       "name": "Question 1",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         480,
@@ -57,7 +57,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },
@@ -83,7 +83,7 @@
       },
       "id": "3651b84b-7478-5ff5-983c-6b572a50dc47",
       "name": "Question 2",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         720,
@@ -93,7 +93,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },
@@ -119,7 +119,7 @@
       },
       "id": "9854459b-7641-51bc-9de3-79a53478cfd9",
       "name": "Question 3",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         960,
@@ -129,7 +129,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },

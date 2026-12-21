@@ -271,14 +271,11 @@
           "value": "={{ $('Config').first().json.alerts_channel_id }}"
         },
         "text": "=:warning: {{ $('Score').first().json.text }}",
-        "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "mrkdwn": true
-        }
+        "otherOptions": {}
       },
       "id": "e01e6539-e648-4d0b-af3a-0a5c7d242fda",
       "name": "Alert #brain-alerts",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         2400,
@@ -288,7 +285,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },

@@ -216,14 +216,11 @@
           "value": "={{ $('Config').first().json.leadership_channel_id }}"
         },
         "text": "={{ $json.text }}",
-        "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "mrkdwn": true
-        }
+        "otherOptions": {}
       },
       "id": "76333cd8-1fc9-509f-98fc-f3966bee026e",
       "name": "Post to #leadership",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         2160,
@@ -233,7 +230,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },

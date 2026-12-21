@@ -95,18 +95,16 @@
         },
         "text": "=Got it. Before I change company memory, I've asked {{ $json.owner_name.split(' ')[0] }} to approve.",
         "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "thread_ts": {
+          "post_id": {
             "replyValues": {
               "thread_ts": "={{ $('When called').item.json.thread_ts }}"
             }
-          },
-          "mrkdwn": true
+          }
         }
       },
       "id": "35496627-c088-5ccb-a330-6e62f75b3875",
       "name": "Tell the asker",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         960,
@@ -116,7 +114,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },
@@ -147,7 +145,7 @@
       },
       "id": "ab950f74-6a91-5521-a74c-0d1ddc34c41d",
       "name": "Ask owner to approve",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         1200,
@@ -157,7 +155,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },
@@ -240,18 +238,16 @@
         },
         "text": "=Done. {{ $('Find owner').item.json.owner_name.split(' ')[0] }} approved, so memory is updated.",
         "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "thread_ts": {
+          "post_id": {
             "replyValues": {
               "thread_ts": "={{ $('When called').item.json.thread_ts }}"
             }
-          },
-          "mrkdwn": true
+          }
         }
       },
       "id": "2f612f34-fad4-5b3d-bf2e-174bf3fc6702",
       "name": "Done",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         2160,
@@ -261,7 +257,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },
@@ -275,18 +271,16 @@
         },
         "text": "={{ $('Find owner').item.json.owner_name.split(' ')[0] }} didn't approve, so memory stays as it is.",
         "otherOptions": {
-          "includeLinkToWorkflow": false,
-          "thread_ts": {
+          "post_id": {
             "replyValues": {
               "thread_ts": "={{ $('When called').item.json.thread_ts }}"
             }
-          },
-          "mrkdwn": true
+          }
         }
       },
       "id": "b5a9b77a-7721-5485-96d6-6857887e5384",
       "name": "Not approved",
-      "type": "n8n-nodes-base.slack",
+      "type": "n8n-nodes-base.mattermost",
       "typeVersion": 2.7,
       "position": [
         1680,
@@ -296,7 +290,7 @@
       "credentials": {
         "slackApi": {
           "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Slack bot"
+          "name": "Mattermost"
         }
       }
     },
