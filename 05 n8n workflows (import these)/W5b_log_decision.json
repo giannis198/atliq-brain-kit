@@ -72,8 +72,8 @@
       ],
       "webhookId": "980e5d61-ff25-48a7-839b-750efadd1ea4",
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
           "name": "Mattermost"
         }
       }
@@ -192,8 +192,8 @@
       ],
       "webhookId": "43e82933-a63f-44fe-8b68-4cd24d517c70",
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
           "name": "Mattermost"
         }
       }

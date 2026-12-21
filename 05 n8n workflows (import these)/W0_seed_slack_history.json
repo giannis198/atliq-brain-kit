@@ -65,7 +65,8 @@
               "batchInterval": 1200
             }
           }
-        }
+        },
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "e0e68161-cab3-517a-9771-f097daccedb8",
       "name": "Post first message",
@@ -76,9 +77,9 @@
         304
       ],
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Mattermost bot"
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
         }
       }
     },
@@ -111,7 +112,8 @@
               "batchInterval": 1200
             }
           }
-        }
+        },
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "8c72fbe8-6291-596f-a8a7-2e23e85d299c",
       "name": "Post replies",
@@ -122,9 +124,9 @@
         304
       ],
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Mattermost bot"
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
         }
       }
     },

@@ -112,8 +112,8 @@
       ],
       "webhookId": "852237b8-7e99-4e4e-80ef-dba1dd5e1ea1",
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
           "name": "Mattermost"
         }
       }
@@ -138,8 +138,8 @@
       ],
       "webhookId": "90a8d85d-d5ae-4e09-b267-803fad297078",
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
           "name": "Mattermost"
         }
       }
@@ -240,8 +240,8 @@
       ],
       "webhookId": "93d5da6d-0efc-484d-a52a-8180d7379bad",
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
           "name": "Mattermost"
         }
       }
@@ -273,8 +273,8 @@
       ],
       "webhookId": "4f88f336-451f-4ba7-b082-7842b2cd4c4c",
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
           "name": "Mattermost"
         }
       }

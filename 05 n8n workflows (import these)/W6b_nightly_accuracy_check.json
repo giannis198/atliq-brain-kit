@@ -283,8 +283,8 @@
       ],
       "webhookId": "140b3d82-90db-40d9-9b0d-aff9ab8e015c",
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
           "name": "Mattermost"
         }
       }

@@ -311,7 +311,8 @@
           ]
         },
         "options": {},
-        "method": "GET"
+        "method": "GET",
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "bb87af3c-b991-561f-ac0b-8f7951d87dea",
       "name": "Read channel history",
@@ -322,9 +323,9 @@
         480
       ],
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Mattermost bot"
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
         }
       }
     },
@@ -371,7 +372,8 @@
             }
           }
         },
-        "method": "GET"
+        "method": "GET",
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "61511c94-72b0-5a08-b670-a01f5b08fac6",
       "name": "Read thread",
@@ -382,9 +384,9 @@
         480
       ],
       "credentials": {
-        "slackApi": {
-          "id": "zqG07wyi49oc6T5h",
-          "name": "AtliQ Brain Mattermost bot"
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
         }
       }
     },
