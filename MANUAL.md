@@ -15,12 +15,12 @@ Internet → Cloudflare Tunnel → Caddy → Mattermost (public chat app)
                                   Postgres (internal :5433)
 ```
 
-| Service | Access | Port |
-|---|---|---|
-| Mattermost | Public via Cloudflare at `https://chat.example.com` | 8065 |
-| n8n | Internal only — Mattermost webhooks + VPN/SSH admin | 5678 |
-| Postgres | Internal — shared by n8n + Mattermost | 5433 (host) |
-| WireGuard VPN | Optional, exec admin access (commented out) | 51820/udp |
+| Service       | Access                                              | Port        |
+| ------------- | --------------------------------------------------- | ----------- |
+| Mattermost    | Public via Cloudflare at `https://chat.example.com` | 8065        |
+| n8n           | Internal only — Mattermost webhooks + VPN/SSH admin | 5678        |
+| Postgres      | Internal — shared by n8n + Mattermost               | 5433 (host) |
+| WireGuard VPN | Optional, exec admin access (commented out)         | 51820/udp   |
 
 ## Quick start
 
@@ -32,14 +32,14 @@ docker compose up -d
 
 ## Environment variables
 
-| Var | Purpose |
-|---|---|
-| `N8N_ENCRYPTION_KEY` | n8n credential encryption key (48 hex chars) |
-| `N8N_INTERNAL_HOST` | n8n internal hostname for Mattermost webhooks (default: `n8n`) |
-| `CHAT_DOMAIN` | Public Mattermost domain (e.g. `chat.example.com`) |
-| `CLOUDFLARE_TUNNEL_TOKEN` | Cloudflare Tunnel token |
-| `VPN_DOMAIN` | WireGuard public IP/domain (optional) |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Postgres credentials |
+| Var                                                   | Purpose                                                        |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| `N8N_ENCRYPTION_KEY`                                  | n8n credential encryption key (48 hex chars)                   |
+| `N8N_INTERNAL_HOST`                                   | n8n internal hostname for Mattermost webhooks (default: `n8n`) |
+| `CHAT_DOMAIN`                                         | Public Mattermost domain (e.g. `chat.example.com`)             |
+| `CLOUDFLARE_TUNNEL_TOKEN`                             | Cloudflare Tunnel token                                        |
+| `VPN_DOMAIN`                                          | WireGuard public IP/domain (optional)                          |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Postgres credentials                                           |
 
 ## Database setup
 
@@ -99,6 +99,7 @@ W1b, W1s, W2s → W3 → W4a, W4b, W5b → W0, W1, W2, W4c, W5, W6, W6b, W7.
 ## Skills
 
 Project-specific skills in `.vibe/skills/`:
+
 - `n8n-workflow-migrate` — Slack→Mattermost conversion, LLM generic-ification
 - `docker-compose-splitter` — per-VM compose files
 - `git-secret-scrubber` — filter-repo secret removal
@@ -107,7 +108,7 @@ Project-specific skills in `.vibe/skills/`:
 
 ## GitHub project
 
-Kanban board: https://github.com/users/giannis198/projects/7
+Kanban board: <https://github.com/users/giannis198/projects/7>
 18 issues tracked, `ready-for-agent` label. Frontier: #10, #16, #17.
 
 ## Known issues / TODO
