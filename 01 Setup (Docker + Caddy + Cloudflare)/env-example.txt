@@ -11,6 +11,10 @@ DOMAIN=
 # > copy the tunnel token from the generated docker run command
 CLOUDFLARE_TUNNEL_TOKEN=
 
+# WireGuard VPN for executives (internal access only)
+# Public hostname or IP that execs use to connect (e.g. vpn.example.com or 203.0.113.10)
+VPN_DOMAIN=
+
 # Local Postgres (pgvector) — used by both n8n workflows and the SQL setup scripts
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=
