@@ -91,23 +91,13 @@
     },
     {
       "parameters": {
-        "operation": "sendAndWait",
+        "operation": "create",
         "user": {
           "__rl": true,
           "mode": "id",
           "value": "={{ $('Log question, find owner').item.json.owner_slack_id }}"
         },
-        "message": "=Hi {{ $('Log question, find owner').item.json.owner_name.split(' ')[0] }}, someone asked AtliQ Brain a question it couldn't answer:\n\n*{{ $('When called').item.json.question }}*\n\nCan you answer it? Your answer is saved to company memory with your name and today's date.",
-        "responseType": "freeText",
-        "options": {
-          "limitWaitTime": {
-            "values": {
-              "resumeAmount": 3,
-              "resumeUnit": "days"
-            }
-          },
-          "appendAttribution": false
-        }
+        "message": "=Hi {{ $('Log question, find owner').item.json.owner_name.split(' ')[0] }}, someone asked AtliQ Brain a question it couldn't answer:\n\n*{{ $('When called').item.json.question }}*\n\nCan you answer it? Your answer is saved to company memory with your name and today's date.\n\n_Reply in this thread with your response._"
       },
       "id": "2c9030ce-5004-5f33-af5f-0880a26df6ed",
       "name": "Ask the owner in Chat",

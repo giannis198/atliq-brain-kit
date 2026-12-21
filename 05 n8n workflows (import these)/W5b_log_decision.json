@@ -54,28 +54,13 @@
     },
     {
       "parameters": {
-        "operation": "sendAndWait",
+        "operation": "create",
         "user": {
           "__rl": true,
           "mode": "id",
           "value": "={{ $json.coo_slack_id }}"
         },
-        "message": "=*Decision to log* (requested from MCP client by {{ $('When called').item.json.proposed_by || 'someone' }}):\n\n*{{ $('When called').item.json.title }}*\n{{ $('When called').item.json.detail }}\n\nApprove to save it to the decision log and company memory.",
-        "approvalOptions": {
-          "values": {
-            "approvalType": "double",
-            "disapproveLabel": "Reject"
-          }
-        },
-        "options": {
-          "limitWaitTime": {
-            "values": {
-              "resumeAmount": 10,
-              "resumeUnit": "minutes"
-            }
-          },
-          "appendAttribution": false
-        }
+        "message": "=*Decision to log* (requested from MCP client by {{ $('When called').item.json.proposed_by || 'someone' }}):\n\n*{{ $('When called').item.json.title }}*\n{{ $('When called').item.json.detail }}\n\nApprove to save it to the decision log and company memory.\n\n_Reply in this thread with your response._"
       },
       "id": "9a35ab3a-65a8-5508-82ab-81821d1ece87",
       "name": "Ask the COO to approve",
