@@ -48,7 +48,7 @@
       "parameters": {
         "resource": "fileFolder",
         "searchMethod": "query",
-        "queryString": "'{{ $('Config(address-keeper)').first().json.drive_folder_id }}' in parents and trashed = false and modifiedTime > '{{ new Date($json.last_synced_at).toISOString().slice(0, 19) }}'",
+        "queryString": "'1eFRAOED8fT5xucWk0HpJ8tiGohr3Fr0J' in parents and trashed = false and modifiedTime > '{{ $json.last_synced_at }}'",
         "returnAll": true,
         "filter": {},
         "options": {
@@ -184,7 +184,7 @@
       "parameters": {
         "resource": "fileFolder",
         "searchMethod": "query",
-        "queryString": "'{{ $('Config(address-keeper)').first().json.drive_folder_id }}' in parents and trashed = false",
+        "queryString": "'1eFRAOED8fT5xucWk0HpJ8tiGohr3Fr0J' in parents and trashed = false",
         "returnAll": true,
         "filter": {},
         "options": {
