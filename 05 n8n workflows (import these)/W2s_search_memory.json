@@ -45,7 +45,7 @@
       },
       "id": "6365d9cc-7747-5cd5-bc3e-4e7502b1846e",
       "name": "Search what this person can see",
-      "type": "@n8n/n8n-nodes-langchain.vectorStorePostgres",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.1,
       "position": [
         240,
@@ -111,7 +111,7 @@
       },
       "id": "c25136b8-d3f1-59e8-8b60-212be1479111",
       "name": "Search everything (count only)",
-      "type": "@n8n/n8n-nodes-langchain.vectorStorePostgres",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.1,
       "position": [
         720,

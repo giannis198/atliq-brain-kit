@@ -72,7 +72,7 @@
       },
       "id": "71266c7d-c63a-4b90-81fe-540ec7314213",
       "name": "Save to memory",
-      "type": "@n8n/n8n-nodes-langchain.vectorStorePostgres",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.1,
       "position": [
         320,
