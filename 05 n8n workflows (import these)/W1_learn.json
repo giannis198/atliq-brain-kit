@@ -48,7 +48,7 @@
       "parameters": {
         "resource": "fileFolder",
         "searchMethod": "query",
-        "queryString": "'1eFRAOED8fT5xucWk0HpJ8tiGohr3Fr0J' in parents and trashed = false and modifiedTime > '{{ $json.last_synced_at }}'",
+        "queryString": "'1eFRAOED8fT5xucWk0HpJ8tiGohr3Fr0J' in parents and trashed = false and modifiedTime > '2000-01-01T00:00:00Z'",
         "returnAll": true,
         "filter": {},
         "options": {
