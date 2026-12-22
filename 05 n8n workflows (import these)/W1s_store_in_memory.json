@@ -5,13 +5,13 @@
       "parameters": {
         "inputSource": "passthrough"
       },
-      "id": "bfe37be7-7845-5a98-b413-fc8780515321",
+      "id": "w1s-trigger",
       "name": "When called",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        304
+        -400,
+        200
       ]
     },
     {
@@ -23,13 +23,13 @@
           "queryReplacement": "={{ [ $json.metadata.source_id ] }}"
         }
       },
-      "id": "9192b8b5-e207-540d-82d9-6a2856b73482",
+      "id": "w1s-delete",
       "name": "Delete old version",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        240,
-        304
+        -160,
+        200
       ],
       "credentials": {
         "postgres": {
@@ -40,15 +40,15 @@
     },
     {
       "parameters": {
-        "jsCode": "// The delete step replaces the items. Bring back the originals.\nreturn $('When called').all();"
+        "jsCode": "// Delete consumed the items. Restore originals for the vector store.\nreturn $('When called').all();"
       },
-      "id": "05364e1f-ec90-5bd6-9cc6-b1a5dd04322e",
+      "id": "w1s-restore",
       "name": "Restore items",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
-        304
+        80,
+        200
       ]
     },
     {
@@ -70,13 +70,13 @@
           }
         }
       },
-      "id": "5965f427-f5c4-521e-b81d-f5960f8de6e4",
+      "id": "w1s-save",
       "name": "Save to memory",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePostgres",
       "typeVersion": 1.1,
       "position": [
-        720,
-        304
+        320,
+        200
       ],
       "credentials": {
         "postgres": {
@@ -129,13 +129,13 @@
           }
         }
       },
-      "id": "9e6675e5-9fba-53de-901f-ea1239254541",
+      "id": "w1s-loader",
       "name": "Read text and tags",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        768,
-        528
+        368,
+        424
       ]
     },
     {
@@ -144,24 +144,24 @@
         "chunkOverlap": 150,
         "options": {}
       },
-      "id": "69f2d4cc-bb1b-5822-814d-b765205f9a03",
+      "id": "w1s-splitter",
       "name": "Split into chunks",
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
       "position": [
-        832,
-        720
+        432,
+        616
       ]
     },
     {
       "parameters": {},
-      "id": "14224f5c-0e5d-502f-8506-d8fd8c92a8cd",
+      "id": "w1s-embeddings",
       "name": "Gemini embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
       "typeVersion": 1,
       "position": [
-        608,
-        528
+        208,
+        424
       ],
       "credentials": {
         "googlePalmApi": {
@@ -174,34 +174,17 @@
       "parameters": {
         "jsCode": "return [{ json: { stored: $('When called').all().length } }];"
       },
-      "id": "4a290006-7a87-5420-8ce7-e887bf76c1f6",
+      "id": "w1s-done",
       "name": "Done",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        992,
-        304
+        560,
+        200
       ],
       "executeOnce": true
-    },
-    {
-      "parameters": {
-        "content": "## Store in memory\nUsed by Learn, Improve and Act. Input items: `{ text, metadata }`.\n\n1. Deletes the old version of the same source (same `source_id`), so edits replace instead of duplicate.\n2. Splits, embeds with Gemini, saves to Postgres `documents` with all tags.",
-        "height": 220,
-        "width": 520,
-        "color": 7
-      },
-      "id": "db90445f-31a8-5ca5-93f1-74d71453451a",
-      "name": "Note 1",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -48,
-        32
-      ]
     }
   ],
-  "pinData": {},
   "connections": {
     "When called": {
       "main": [
@@ -247,17 +230,6 @@
         ]
       ]
     },
-    "Gemini embeddings": {
-      "ai_embedding": [
-        [
-          {
-            "node": "Save to memory",
-            "type": "ai_embedding",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Read text and tags": {
       "ai_document": [
         [
@@ -279,18 +251,26 @@
           }
         ]
       ]
+    },
+    "Gemini embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Save to memory",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
+  "pinData": {},
   "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "executionOrder": "v1"
   },
-  "versionId": "69538049-79fa-4888-9d81-4dcf20707bce",
-  "nodeGroups": [],
-  "id": "atliqW1sStoreMem",
-  "tags": []
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-01-01T00:00:00.000Z",
+  "versionId": "w1s-v2"
 }
