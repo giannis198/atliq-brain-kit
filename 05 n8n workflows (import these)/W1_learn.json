@@ -249,183 +249,6 @@
     },
     {
       "parameters": {
-        "jsCode": "return ($('Config(address-keeper)').first().json.channels || []).map(c => ({ json: c }));"
-      },
-      "id": "e901f309-a10c-5b37-a2a4-696aea23c25a",
-      "name": "Chat channels",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        464,
-        480
-      ]
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "select $1::text as channel_id, $2::text as channel_name,\n  coalesce((select last_synced_at from sync_state where source = 'slack:' || $2), '2000-01-01') as last_synced_at;",
-        "options": {
-          "queryBatching": "independently",
-          "queryReplacement": "={{ [ $json.channel_id, $json.channel_name ] }}"
-        }
-      },
-      "id": "d4a1507f-b805-5860-899b-ef303c5ab914",
-      "name": "Read last sync (Chat)",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.8,
-      "position": [
-        704,
-        480
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
-          "name": "Postgres (admin)"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "url": "http://mattermost:8065/api/v4/channels/{{ $json.channel_id }}/posts",
-        "authentication": "genericCredentialType",
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "per_page",
-              "value": "200"
-            },
-            {
-              "name": "since",
-              "value": "={{ Math.floor(new Date($json.last_synced_at || '2000-01-01').getTime() / 1000) }}"
-            }
-          ]
-        },
-        "options": {},
-        "method": "GET",
-        "genericAuthType": "httpHeaderAuth"
-      },
-      "id": "bb87af3c-b991-561f-ac0b-8f7951d87dea",
-      "name": "Read channel history",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        944,
-        480
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
-          "name": "Mattermost"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "// Mattermost: GET /channels/{id}/posts returns {order: [ids], posts: {id: post}}\nconst out = [];\n$input.all().forEach((item, i) => {\n  const ch = $('Read last sync (Chat)').itemMatching(i).json;\n  const since = new Date(ch.last_synced_at || '2000-01-01').getTime();\n  const posts = item.json.posts || {};\n  const order = item.json.order || Object.keys(posts);\n  for (const pid of order) {\n    const m = posts[pid];\n    if (!m || m.delete_at) continue;\n    const createAt = Number(m.create_at || 0);\n    const updateAt = Number(m.update_at || m.edit_at || 0);\n    const lastActivity = Math.max(createAt, updateAt);\n    if (lastActivity <= since) continue;\n    // Skip system messages\n    if (m.type && m.type !== '') continue;\n    out.push({ json: { channel_id: ch.channel_id, channel_name: ch.channel_name, post_id: m.id, root_id: m.root_id || '' } });\n  }\n});\nreturn out;\n"
-      },
-      "id": "15a2a8e1-64a1-51ab-94bc-f218a166c62e",
-      "name": "Pick threads to read",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1184,
-        480
-      ]
-    },
-    {
-      "parameters": {
-        "url": "http://mattermost:8065/api/v4/posts/{{ $json.root_id || $json.post_id }}/thread",
-        "authentication": "genericCredentialType",
-        "options": {
-          "batching": {
-            "batch": {
-              "batchSize": 1,
-              "batchInterval": 1300
-            }
-          }
-        },
-        "method": "GET",
-        "genericAuthType": "httpHeaderAuth"
-      },
-      "id": "61511c94-72b0-5a08-b670-a01f5b08fac6",
-      "name": "Read thread",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1424,
-        480
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
-          "name": "Mattermost"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "// Mattermost version: processes {order: [], posts: {}} from thread API\nconst cfg = $('Config(address-keeper)').first().json;\nconst READERS = {\n  sales: 'all', product: 'all', hr: 'all', company: 'all',\n  marketing: 'marketing,sales,leadership',\n  finance: 'finance,leadership',\n  leadership: 'leadership',\n};\nconst GAP_MS = 30 * 60 * 1000;\n\nfunction maskPII(t) {\n  return String(t || '')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[EMAIL]')\n    .replace(/(?:\\+?91[\\s-]?)?\\b[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[PHONE]');\n}\nfunction storyDate(m) {\n  const props = m.props || {};\n  if (props.event_type === 'atliq_seed' && props.original_date) return props.original_date;\n  return new Date(Number(m.create_at)).toISOString().slice(0, 10);\n}\nfunction author(m) {\n  return m.props?.override_username || m.user_id || 'unknown';\n}\nfunction keep(m) {\n  if (m.delete_at) return false;\n  if (m.type && m.type !== '') return false; // system messages\n  const props = m.props || {};\n  const seeded = props.event_type === 'atliq_seed';\n  if (m.user_id === cfg.brain_bot_user_id && !seeded) return false; // brain's own replies\n  if (cfg.brain_bot_user_id && (m.message || '').includes(`@${cfg.brain_bot_user_id}`)) return false;\n  return true;\n}\nconst fmtDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });\n\nconst convos = [];\n$input.all().forEach((item, i) => {\n  const src = $('Pick threads to read').itemMatching(i).json;\n  const posts = item.json.posts || {};\n  const order = item.json.order || Object.keys(posts);\n  const msgs = order.map(pid => posts[pid]).filter(m => m && keep(m));\n  if (!msgs.length) return;\n  convos.push({ src, msgs, key: `${src.channel_id}:${src.post_id}` });\n});\n\nreturn convos.map(c => {\n  const dept = (c.src.channel_name || '').toLowerCase();\n  const first = storyDate(c.msgs[0]);\n  const last = storyDate(c.msgs[c.msgs.length - 1]);\n  const title = `#${c.src.channel_name} ${c.msgs.length > 1 ? 'thread' : 'message'}, ${fmtDate(first)}`;\n  const body = c.msgs.map(m => `${author(m)}: ${m.message}`).join('\\n');\n  const url = cfg.slack_workspace_url\n    ? `${cfg.slack_workspace_url}/pl/${c.msgs[0].id}`\n    : '';\n  return {\n    json: {\n      text: maskPII(`${title}\\n${body}`),\n      metadata: {\n        source: 'slack', source_id: c.key, title, url,\n        department: dept, readers: READERS[dept] || 'leadership',\n        doc_type: 'chat', updated_at: last,\n      },\n    },\n  };\n});\n"
-      },
-      "id": "81c0f2a6-02f5-5781-bf11-83cc248692e3",
-      "name": "Group into conversations, mask, tag (Chat)",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1664,
-        480
-      ]
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "mode": "list",
-          "value": "atliqW1sStoreMem",
-          "cachedResultName": "W1s Store in memory (sub-workflow)"
-        },
-        "workflowInputs": {
-          "mappingMode": "defineBelow",
-          "value": {}
-        },
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "id": "49cd767b-09cc-5fb0-99e9-4b77c2858558",
-      "name": "Store in memory (Chat)",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        1904,
-        480
-      ]
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "insert into sync_state (source, last_synced_at)\nselect 'slack:' || (c->>'channel_name'), now() from brain_config, jsonb_array_elements(channels) c\non conflict (source) do update set last_synced_at = excluded.last_synced_at;",
-        "options": {
-          "queryBatching": "independently"
-        }
-      },
-      "id": "84404be1-8dae-5647-9693-fa1fc057f93e",
-      "name": "Mark Chat synced",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.8,
-      "position": [
-        2144,
-        480
-      ],
-      "executeOnce": true,
-      "credentials": {
-        "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
-          "name": "Postgres (admin)"
-        }
-      }
-    },
-    {
-      "parameters": {
         "content": "## Build 2. Learn\nEvery hour: only what changed.\n- **Drive:** changed docs, exported as text, cleaned, personal data masked, tagged with department, readers, date.\n- **Slack:** threads with new activity, grouped into conversations.\n- **Forget:** docs deleted from Drive are removed from memory.\n\nFile names start with the department: `finance__...` decides who can read it.",
         "height": 260,
         "width": 560,
@@ -471,6 +294,171 @@
       "credentials": {
         "postgres": {
           "id": "uGNk9z8FSgJaZrmj",
+          "name": "Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Output one item per channel from brain_config\nreturn (($('Config(address-keeper)').first().json.channels) || []).map(c => ({ json: { channel_id: c.channel_id, channel_name: c.channel_name } }));"
+      },
+      "id": "chat-01-channels",
+      "name": "Chat channels",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select $1::text as channel_id, $2::text as channel_name, coalesce((select last_synced_at from sync_state where source = 'slack:' || $2), '2000-01-01'::timestamptz) as last_synced_at;",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $json.channel_id, $json.channel_name ] }}"
+        }
+      },
+      "id": "chat-02-lastsync",
+      "name": "Read last sync (Chat)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        752,
+        1088
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=http://mattermost:8065/api/v4/channels/{{ $json.channel_id }}/posts?per_page=200",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "GET",
+        "options": {}
+      },
+      "id": "chat-03-history",
+      "name": "Read channel history",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        992,
+        1088
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Mattermost returns {order: [ids], posts: {id: post}}\n// Filter to root-level posts (no root_id) created/updated since last sync\nconst out = [];\n$input.all().forEach((item, i) => {\n  const ch = $('Read last sync (Chat)').itemMatching(i).json;\n  const since = new Date(ch.last_synced_at || '2000-01-01').getTime();\n  const posts = item.json.posts || {};\n  const order = item.json.order || Object.keys(posts);\n  for (const pid of order) {\n    const m = posts[pid];\n    if (!m || m.delete_at) continue;\n    if (m.root_id) continue; // skip replies, we process threads separately\n    if (m.type && m.type !== '') continue; // skip system messages\n    const lastActivity = Math.max(Number(m.create_at || 0), Number(m.update_at || 0));\n    if (lastActivity <= since) continue;\n    out.push({ json: { channel_id: ch.channel_id, channel_name: ch.channel_name, post_id: m.id } });\n  }\n});\nreturn out;"
+      },
+      "id": "chat-04-pick",
+      "name": "Pick threads to read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://mattermost:8065/api/v4/posts/{{ $json.post_id }}/thread",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "GET",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1300
+            }
+          }
+        }
+      },
+      "id": "chat-05-thread",
+      "name": "Read thread",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1472,
+        1088
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Group Mattermost thread posts into conversations, mask PII, tag metadata\nconst cfg = $('Config(address-keeper)').first().json;\nconst READERS = {\n  sales: 'all', product: 'all', hr: 'all', company: 'all',\n  marketing: 'marketing,sales,leadership',\n  finance: 'finance,leadership',\n  leadership: 'leadership',\n};\nfunction maskPII(t) {\n  return String(t || '')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[EMAIL]')\n    .replace(/(?:\\+?91[\\s-]?)?\\b[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[PHONE]');\n}\nfunction storyDate(m) {\n  const props = m.props || {};\n  if (props.event_type === 'atliq_seed' && props.original_date) return props.original_date;\n  return new Date(Number(m.create_at)).toISOString().slice(0, 10);\n}\nfunction keep(m) {\n  if (m.delete_at) return false;\n  if (m.type && m.type !== '') return false;\n  const props = m.props || {};\n  const seeded = props.event_type === 'atliq_seed';\n  if (m.user_id === cfg.brain_bot_user_id && !seeded) return false;\n  return true;\n}\nconst fmtDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });\n\nconst convos = [];\n$input.all().forEach((item, i) => {\n  const src = $('Pick threads to read').itemMatching(i).json;\n  const posts = item.json.posts || {};\n  const order = item.json.order || Object.keys(posts);\n  const msgs = order.map(pid => posts[pid]).filter(m => m && keep(m));\n  if (!msgs.length) return;\n  convos.push({ src, msgs, key: `${src.channel_id}:${src.post_id}` });\n});\n\nreturn convos.map(c => {\n  const dept = (c.src.channel_name || '').toLowerCase();\n  const first = storyDate(c.msgs[0]);\n  const last = storyDate(c.msgs[c.msgs.length - 1]);\n  const title = `#${c.src.channel_name} ${c.msgs.length > 1 ? 'thread' : 'message'}, ${fmtDate(first)}`;\n  const body = c.msgs.map(m => `${m.user_id}: ${m.message}`).join('\\n');\n  const url = cfg.slack_workspace_url ? `${cfg.slack_workspace_url}/pl/${c.msgs[0].id}` : '';\n  return {\n    json: {\n      text: maskPII(`${title}\\n${body}`),\n      metadata: {\n        source: 'slack', source_id: c.key, title, url,\n        department: dept, readers: READERS[dept] || 'leadership',\n        doc_type: 'chat', updated_at: last,\n      },\n    },\n  };\n});"
+      },
+      "id": "chat-06-group",
+      "name": "Group into conversations, mask, tag (Chat)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "atliqW1sStoreMem",
+          "cachedResultName": "W1s Store in memory (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "chat-07-store",
+      "name": "Store in memory (Chat)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1952,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into sync_state (source, last_synced_at) select 'slack:' || (c->>'channel_name'), now() from brain_config, jsonb_array_elements(channels) c on conflict (source) do update set last_synced_at = excluded.last_synced_at;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "chat-08-marksynced",
+      "name": "Mark Chat synced",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2192,
+        1088
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
@@ -566,6 +554,54 @@
         ]
       ]
     },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Config(address-keeper)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (manual)": {
+      "main": [
+        [
+          {
+            "node": "Config(address-keeper)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Chat channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config(address-keeper)": {
+      "main": [
+        [
+          {
+            "node": "Read last sync (Drive)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "List all Drive files",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Chat channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Chat channels": {
       "main": [
         [
@@ -637,59 +673,6 @@
         [
           {
             "node": "Mark Chat synced",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Every hour": {
-      "main": [
-        [
-          {
-            "node": "Config(address-keeper)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Run now (manual)": {
-      "main": [
-        [
-          {
-            "node": "Config(address-keeper)",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Chat channels",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Config(address-keeper)": {
-      "main": [
-        [
-          {
-            "node": "Read last sync (Drive)",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "List all Drive files",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Chat channels",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Chat channels",
             "type": "main",
             "index": 0
           }
