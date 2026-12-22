@@ -5,12 +5,12 @@
       "parameters": {
         "inputSource": "passthrough"
       },
-      "id": "dbab34ff-8aac-41ce-a8ad-851bbb08e746",
+      "id": "48d38503-3ec5-4d5d-85ef-e28f23283d78",
       "name": "When called",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        -600,
+        -400,
         200
       ]
     },
@@ -23,12 +23,12 @@
           "queryReplacement": "={{ [ $json.metadata.source_id ] }}"
         }
       },
-      "id": "5404b9c3-9d4b-4e5d-a94b-9e7d96e3fef5",
+      "id": "61d38dee-8b1f-4978-a2df-46e25ed61573",
       "name": "Delete old version",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        -400,
+        -160,
         200
       ],
       "credentials": {
@@ -42,87 +42,40 @@
       "parameters": {
         "jsCode": "return $('When called').all();"
       },
-      "id": "fa6e55a9-1003-4060-a9a8-501e01e5b842",
+      "id": "3f795512-b713-486f-ab18-f803f66cf36d",
       "name": "Restore items",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -200,
+        80,
         200
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Split each document into 1200-char chunks with 150 overlap\n// Output: one item per chunk with text + metadata + chunk_index\nconst CHUNK_SIZE = 1200;\nconst OVERLAP = 150;\nconst out = [];\nfor (const item of $input.all()) {\n  const text = item.json.text || '';\n  const meta = item.json.metadata || {};\n  let start = 0;\n  let idx = 0;\n  while (start < text.length) {\n    const end = Math.min(start + CHUNK_SIZE, text.length);\n    out.push({ json: {\n      chunk_text: text.slice(start, end),\n      chunk_index: idx,\n      metadata: { ...meta, chunk_index: idx }\n    }});\n    start = end - OVERLAP;\n    idx++;\n    if (end >= text.length) break;\n  }\n}\nreturn out;"
-      },
-      "id": "dbd59bbe-4c35-4893-8758-674590e1cd7b",
-      "name": "Split into chunks",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        0,
-        200
-      ]
-    },
-    {
-      "parameters": {
-        "url": "=https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:batchEmbedContents?key={{ $credentials.googlePalmApi.apiKey }}",
-        "authentication": "none",
-        "method": "POST",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ requests: $input.all().map(item => ({ model: 'models/text-embedding-004', content: { parts: [{ text: item.json.chunk_text }] } })) }) }}",
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "documents",
+          "cachedResultName": "documents"
+        },
+        "embeddingBatchSize": 50,
         "options": {
-          "response": {
-            "response": {
-              "responseFormat": "json"
-            }
+          "columnNames": {
+            "idColumnName": "id",
+            "contentColumnName": "content",
+            "metadataColumnName": "metadata",
+            "embeddingColumnName": "embedding"
           }
         }
       },
-      "id": "8f0a2f26-000a-42f9-909c-96aeb15bea94",
-      "name": "Get embeddings",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "71266c7d-c63a-4b90-81fe-540ec7314213",
+      "name": "Save to memory",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePostgres",
+      "typeVersion": 1.1,
       "position": [
-        200,
-        200
-      ],
-      "credentials": {
-        "googlePalmApi": {
-          "id": "REPLACE_WITH_GEMINI_CREDENTIAL_ID",
-          "name": "Google Gemini API"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "// Parse Gemini batch embedding response and prepare Postgres inserts\n// Gemini returns: { embeddings: [{ values: [...] }, ...] }\nconst embeddings = $json.embeddings || [];\nconst chunks = $('Split into chunks').all();\nconst out = [];\nfor (let i = 0; i < chunks.length; i++) {\n  const chunk = chunks[i].json;\n  const emb = embeddings[i]?.values;\n  if (!emb) continue;\n  out.push({ json: {\n    content: chunk.chunk_text,\n    metadata: JSON.stringify(chunk.metadata),\n    embedding: `[${emb.join(',')}]`\n  }});\n}\nreturn out;"
-      },
-      "id": "d392dbbf-f150-446c-abfb-7f7b2cbfb9df",
-      "name": "Prepare inserts",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        400,
-        200
-      ]
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "insert into documents (content, metadata, embedding) values ($1, $2::jsonb, $3::vector);",
-        "options": {
-          "queryBatching": "independently",
-          "queryReplacement": "={{ [ $json.content, $json.metadata, $json.embedding ] }}"
-        }
-      },
-      "id": "3e9c4f3a-9ee1-42bc-ba09-3ccafa19d8ca",
-      "name": "Insert chunks",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.8,
-      "position": [
-        600,
+        320,
         200
       ],
       "credentials": {
@@ -134,14 +87,99 @@
     },
     {
       "parameters": {
-        "jsCode": "return [{ json: { stored: $('Split into chunks').all().length } }];"
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $json.metadata.source }}"
+              },
+              {
+                "name": "source_id",
+                "value": "={{ $json.metadata.source_id }}"
+              },
+              {
+                "name": "title",
+                "value": "={{ $json.metadata.title }}"
+              },
+              {
+                "name": "url",
+                "value": "={{ $json.metadata.url }}"
+              },
+              {
+                "name": "department",
+                "value": "={{ $json.metadata.department }}"
+              },
+              {
+                "name": "readers",
+                "value": "={{ $json.metadata.readers }}"
+              },
+              {
+                "name": "doc_type",
+                "value": "={{ $json.metadata.doc_type }}"
+              },
+              {
+                "name": "updated_at",
+                "value": "={{ $json.metadata.updated_at }}"
+              }
+            ]
+          }
+        }
       },
-      "id": "4dfb2d56-b5e6-44b4-bad4-a41d55a89201",
+      "id": "78b211ea-010c-4022-952f-6fbdabec53ab",
+      "name": "Read text and tags",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        424
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 1200,
+        "chunkOverlap": 150,
+        "options": {}
+      },
+      "id": "fb653b3b-fd23-43fd-8994-1c660ce571d6",
+      "name": "Split into chunks",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        432,
+        616
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "14a098ea-a22d-4faf-905b-2299a0c5edd2",
+      "name": "Gemini embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        208,
+        424
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stored: $('When called').all().length } }];"
+      },
+      "id": "fee398da-d95e-4a80-bafd-f273d2824439",
       "name": "Done",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
+        560,
         200
       ],
       "executeOnce": true
@@ -174,52 +212,52 @@
       "main": [
         [
           {
-            "node": "Split into chunks",
+            "node": "Save to memory",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to memory": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read text and tags": {
+      "ai_document": [
+        [
+          {
+            "node": "Save to memory",
+            "type": "ai_document",
             "index": 0
           }
         ]
       ]
     },
     "Split into chunks": {
-      "main": [
+      "ai_textSplitter": [
         [
           {
-            "node": "Get embeddings",
-            "type": "main",
+            "node": "Read text and tags",
+            "type": "ai_textSplitter",
             "index": 0
           }
         ]
       ]
     },
-    "Get embeddings": {
-      "main": [
+    "Gemini embeddings": {
+      "ai_embedding": [
         [
           {
-            "node": "Prepare inserts",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare inserts": {
-      "main": [
-        [
-          {
-            "node": "Insert chunks",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Insert chunks": {
-      "main": [
-        [
-          {
-            "node": "Done",
-            "type": "main",
+            "node": "Save to memory",
+            "type": "ai_embedding",
             "index": 0
           }
         ]
