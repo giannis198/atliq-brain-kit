@@ -84,7 +84,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const threads = $('Seed threads').all();\nconst out = [];\n$input.all().forEach((r, i) => {\n  if (!r.json.ok) throw new Error('Slack said: ' + r.json.error);\n  const t = threads[i].json;\n  for (const m of t.replies) out.push({ json: { channel: r.json.channel, thread_ts: r.json.ts, original_date: t.original_date, ...m } });\n});\nreturn out;"
+        "jsCode": "const threads = $('Seed threads').all();\nconst out = [];\n$input.all().forEach((r, i) => {\n  // Mattermost returns the created post object directly (no {ok: true} wrapper)\n  if (!r.json.id) throw new Error('Mattermost error: ' + JSON.stringify(r.json));\n  const t = threads[i].json;\n  for (const m of t.replies) out.push({ json: { channel: r.json.channel_id, thread_ts: r.json.id, original_date: t.original_date, ...m } });\n});\nreturn out;\n"
       },
       "id": "5d686e0c-2d20-5327-bcfe-ea99b7c2f6c6",
       "name": "Prepare replies",
