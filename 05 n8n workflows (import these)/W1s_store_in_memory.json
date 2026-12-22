@@ -33,7 +33,7 @@
       ],
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
@@ -165,7 +165,7 @@
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "Lw78G6GqzMMJu6LY",
+          "id": "REPLACE_WITH_GEMINI_CREDENTIAL_ID",
           "name": "Google Gemini API"
         }
       }
@@ -186,7 +186,7 @@
     },
     {
       "parameters": {
-        "content": "## Store in memory\nUsed by Learn, Improve and Act. Input items: `{ text, metadata }`.\n\n1. Deletes the old version of the same source (same `source_id`), so edits replace instead of duplicate.\n2. Splits, embeds with Gemini, saves to Supabase `documents` with all tags.",
+        "content": "## Store in memory\nUsed by Learn, Improve and Act. Input items: `{ text, metadata }`.\n\n1. Deletes the old version of the same source (same `source_id`), so edits replace instead of duplicate.\n2. Splits, embeds with Gemini, saves to Postgres `documents` with all tags.",
         "height": 220,
         "width": 520,
         "color": 7
