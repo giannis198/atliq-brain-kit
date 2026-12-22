@@ -288,24 +288,15 @@
       "parameters": {
         "url": "http://mattermost:8065/api/v4/channels/{{ $json.channel_id }}/posts",
         "authentication": "genericCredentialType",
-        "sendQuery": true,
         "queryParameters": {
           "parameters": [
             {
-              "name": "channel",
-              "value": "={{ $json.channel_id }}"
-            },
-            {
-              "name": "limit",
+              "name": "per_page",
               "value": "200"
             },
             {
-              "name": "include_all_metadata",
-              "value": "true"
-            },
-            {
-              "name": "oldest",
-              "value": "={{ Math.floor(Date.now() / 1000) - 90 * 24 * 3600 }}"
+              "name": "since",
+              "value": "={{ Math.floor(new Date($json.last_synced_at || '2000-01-01').getTime() / 1000) }}"
             }
           ]
         },
@@ -330,7 +321,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// n8n Code node · W1 Learn · \"Pick threads to read\"\n// Mode: Run Once for All Items\n// Input: one item per channel = conversations.history response\n//        (paired with the \"Slack channels\" config item for channel id and name).\n// Output: one item per thread that is new or has new replies since last sync.\n\nconst out = [];\n$input.all().forEach((item, i) => {\n  const ch = $('Read last sync (Slack)').itemMatching(i).json;   // { channel_id, channel_name, last_synced_at }\n  const since = new Date(ch.last_synced_at || '2000-01-01').getTime() / 1000;\n  for (const m of item.json.messages || []) {\n    if (m.subtype && m.subtype !== 'bot_message') continue;      // joins, topic changes...\n    const lastActivity = Math.max(Number(m.ts), Number(m.latest_reply || 0));\n    if (lastActivity <= since) continue;\n    out.push({ json: { channel_id: ch.channel_id, channel_name: ch.channel_name, ts: m.ts, reply_count: m.reply_count || 0 } });\n  }\n});\nreturn out;\n"
+        "jsCode": "// Mattermost: GET /channels/{id}/posts returns {order: [ids], posts: {id: post}}\nconst out = [];\n$input.all().forEach((item, i) => {\n  const ch = $('Read last sync (Chat)').itemMatching(i).json;\n  const since = new Date(ch.last_synced_at || '2000-01-01').getTime();\n  const posts = item.json.posts || {};\n  const order = item.json.order || Object.keys(posts);\n  for (const pid of order) {\n    const m = posts[pid];\n    if (!m || m.delete_at) continue;\n    const createAt = Number(m.create_at || 0);\n    const updateAt = Number(m.update_at || m.edit_at || 0);\n    const lastActivity = Math.max(createAt, updateAt);\n    if (lastActivity <= since) continue;\n    // Skip system messages\n    if (m.type && m.type !== '') continue;\n    out.push({ json: { channel_id: ch.channel_id, channel_name: ch.channel_name, post_id: m.id, root_id: m.root_id || '' } });\n  }\n});\nreturn out;\n"
       },
       "id": "15a2a8e1-64a1-51ab-94bc-f218a166c62e",
       "name": "Pick threads to read",
@@ -343,25 +334,8 @@
     },
     {
       "parameters": {
-        "url": "http://mattermost:8065/api/v4/posts/{{ $json.post_id }}",
+        "url": "http://mattermost:8065/api/v4/posts/{{ $json.root_id || $json.post_id }}/thread",
         "authentication": "genericCredentialType",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "channel",
-              "value": "={{ $json.channel_id }}"
-            },
-            {
-              "name": "ts",
-              "value": "={{ $json.ts }}"
-            },
-            {
-              "name": "include_all_metadata",
-              "value": "true"
-            }
-          ]
-        },
         "options": {
           "batching": {
             "batch": {
@@ -390,7 +364,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// n8n Code node · W1 Learn · \"Group into conversations, mask, tag (Slack)\"\n// Mode: Run Once for All Items\n// Input: one conversations.replies response per thread (paired with\n//        \"Pick threads to read\" for channel info).\n// What it does:\n//   1. Threads become one conversation each (a decision usually lives across\n//      several replies, not one message).\n//   2. Single messages in the same channel within 30 minutes are merged.\n//   3. Skips the brain's own replies and questions sent to the brain.\n//   4. Masks emails and phone numbers. Tags source, date, department, readers.\n// Seeded history: W0 stores the \"story date\" in Slack message metadata\n// (event_type atliq_seed), because Slack can't backdate messages.\n\nconst cfg = $('Config(address-keeper)').first().json;\nconst READERS = {\n  sales: 'all', product: 'all', hr: 'all', company: 'all',\n  marketing: 'marketing,sales,leadership',\n  finance: 'finance,leadership',\n  leadership: 'leadership',\n};\nconst GAP_SECONDS = 30 * 60;\n\nfunction maskPII(t) {\n  return String(t || '')\n    .replace(/<mailto:[^|>]+\\|([^>]+)>/g, '$1')                 // Slack wraps emails\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[EMAIL]')\n    .replace(/(?:\\+?91[\\s-]?)?\\b[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[PHONE]');\n}\nfunction storyDate(m) {\n  const d = m.metadata && m.metadata.event_type === 'atliq_seed' && m.metadata.event_payload && m.metadata.event_payload.original_date;\n  return d || new Date(Number(m.ts) * 1000).toISOString().slice(0, 10);\n}\nfunction author(m) {\n  return m.username || (m.user_profile && m.user_profile.real_name) || (m.user ? `<@${m.user}>` : 'unknown');\n}\nfunction keep(m) {\n  const seeded = m.metadata && m.metadata.event_type === 'atliq_seed';\n  if (m.bot_id && !seeded) return false;                                  // brain's own replies\n  if (cfg.brain_bot_user_id && (m.text || '').includes(`<@${cfg.brain_bot_user_id}>`)) return false; // questions to the brain\n  return true;\n}\nconst fmtDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });\n\nconst convos = [];\nconst singles = {};\n$input.all().forEach((item, i) => {\n  const src = $('Pick threads to read').itemMatching(i).json;\n  const msgs = (item.json.messages || []).filter(keep);\n  if (!msgs.length) return;\n  if (msgs.length === 1) {\n    (singles[src.channel_id] = singles[src.channel_id] || []).push({ src, m: msgs[0] });\n  } else {\n    convos.push({ src, msgs, key: `${src.channel_id}:${src.ts}` });\n  }\n});\n// merge single messages that are close in time\nfor (const list of Object.values(singles)) {\n  list.sort((a, b) => Number(a.m.ts) - Number(b.m.ts));\n  let cur = null;\n  for (const s of list) {\n    if (cur && Number(s.m.ts) - Number(cur.msgs[cur.msgs.length - 1].ts) <= GAP_SECONDS && storyDate(s.m) === storyDate(cur.msgs[0])) {\n      cur.msgs.push(s.m);\n    } else {\n      cur = { src: s.src, msgs: [s.m], key: `${s.src.channel_id}:${s.m.ts}` };\n      convos.push(cur);\n    }\n  }\n}\n\nreturn convos.map(c => {\n  const dept = c.src.channel_name.toLowerCase();\n  const first = storyDate(c.msgs[0]);\n  const last = storyDate(c.msgs[c.msgs.length - 1]);\n  const title = `#${c.src.channel_name} ${c.msgs.length > 1 ? 'thread' : 'message'}, ${fmtDate(first)}`;\n  const body = c.msgs.map(m => `${author(m)}: ${m.text}`).join('\\n');\n  const url = cfg.slack_workspace_url\n    ? `${cfg.slack_workspace_url}/archives/${c.src.channel_id}/p${c.msgs[0].ts.replace('.', '')}`\n    : '';\n  return {\n    json: {\n      text: maskPII(`${title}\\n${body}`),\n      metadata: {\n        source: 'slack', source_id: c.key, title, url,\n        department: dept, readers: READERS[dept] || 'leadership',\n        doc_type: 'chat', updated_at: last,\n      },\n    },\n  };\n});\n"
+        "jsCode": "// Mattermost version: processes {order: [], posts: {}} from thread API\nconst cfg = $('Config(address-keeper)').first().json;\nconst READERS = {\n  sales: 'all', product: 'all', hr: 'all', company: 'all',\n  marketing: 'marketing,sales,leadership',\n  finance: 'finance,leadership',\n  leadership: 'leadership',\n};\nconst GAP_MS = 30 * 60 * 1000;\n\nfunction maskPII(t) {\n  return String(t || '')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[EMAIL]')\n    .replace(/(?:\\+?91[\\s-]?)?\\b[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[PHONE]');\n}\nfunction storyDate(m) {\n  const props = m.props || {};\n  if (props.event_type === 'atliq_seed' && props.original_date) return props.original_date;\n  return new Date(Number(m.create_at)).toISOString().slice(0, 10);\n}\nfunction author(m) {\n  return m.props?.override_username || m.user_id || 'unknown';\n}\nfunction keep(m) {\n  if (m.delete_at) return false;\n  if (m.type && m.type !== '') return false; // system messages\n  const props = m.props || {};\n  const seeded = props.event_type === 'atliq_seed';\n  if (m.user_id === cfg.brain_bot_user_id && !seeded) return false; // brain's own replies\n  if (cfg.brain_bot_user_id && (m.message || '').includes(`@${cfg.brain_bot_user_id}`)) return false;\n  return true;\n}\nconst fmtDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });\n\nconst convos = [];\n$input.all().forEach((item, i) => {\n  const src = $('Pick threads to read').itemMatching(i).json;\n  const posts = item.json.posts || {};\n  const order = item.json.order || Object.keys(posts);\n  const msgs = order.map(pid => posts[pid]).filter(m => m && keep(m));\n  if (!msgs.length) return;\n  convos.push({ src, msgs, key: `${src.channel_id}:${src.post_id}` });\n});\n\nreturn convos.map(c => {\n  const dept = (c.src.channel_name || '').toLowerCase();\n  const first = storyDate(c.msgs[0]);\n  const last = storyDate(c.msgs[c.msgs.length - 1]);\n  const title = `#${c.src.channel_name} ${c.msgs.length > 1 ? 'thread' : 'message'}, ${fmtDate(first)}`;\n  const body = c.msgs.map(m => `${author(m)}: ${m.message}`).join('\\n');\n  const url = cfg.slack_workspace_url\n    ? `${cfg.slack_workspace_url}/pl/${c.msgs[0].id}`\n    : '';\n  return {\n    json: {\n      text: maskPII(`${title}\\n${body}`),\n      metadata: {\n        source: 'slack', source_id: c.key, title, url,\n        department: dept, readers: READERS[dept] || 'leadership',\n        doc_type: 'chat', updated_at: last,\n      },\n    },\n  };\n});\n"
       },
       "id": "81c0f2a6-02f5-5781-bf11-83cc248692e3",
       "name": "Group into conversations, mask, tag (Chat)",
@@ -687,6 +661,11 @@
             "node": "Config(address-keeper)",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Chat channels",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -701,6 +680,11 @@
           },
           {
             "node": "List all Drive files",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Chat channels",
             "type": "main",
             "index": 0
           },
