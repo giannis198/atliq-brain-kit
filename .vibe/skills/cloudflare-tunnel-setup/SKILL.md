@@ -25,6 +25,7 @@ Ensure the A record for your subdomain is **Proxied** (orange cloud) in Cloudfla
 ## Debugging bad gateway
 
 Check in order:
+
 1. `docker compose ps` — all containers `Up` / `healthy`?
 2. `docker compose exec caddy curl -s http://mattermost:8065/api/v4/system/ping` — Caddy can reach backend?
 3. `docker compose logs cloudflared | tail -20` — tunnel reaching Caddy?

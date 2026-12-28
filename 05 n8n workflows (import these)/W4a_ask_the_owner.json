@@ -1,5 +1,11 @@
 {
+  "updatedAt": "2026-12-27T16:01:25.898Z",
+  "createdAt": "2026-12-21T20:37:31.304Z",
+  "id": "4b4Y0zHIccp1jOKr",
   "name": "W4a Improve: ask the owner (sub-workflow)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {
@@ -23,13 +29,13 @@
           ]
         }
       },
-      "id": "dbf2fe33-3caf-5091-b5ef-b37831af7bfe",
+      "id": "86bea1dc-98d0-47b2-ae63-ea0cad111147",
       "name": "When called",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        304
+        48,
+        240
       ]
     },
     {
@@ -38,205 +44,109 @@
         "query": "with ins as (\n  insert into unanswered_questions (asked_by, question, department, slack_channel, slack_thread)\n  values ($1, $2, $5, $3, $4) returning id\n)\nselect ins.id, coalesce(o.owner_name, 'Bruce Haryali') as owner_name,\n       coalesce(o.owner_slack_id, (select slack_user_id from people where title = 'COO' limit 1)) as owner_slack_id\nfrom ins left join department_owners o on o.department = $5;",
         "options": {
           "queryBatching": "independently",
-          "queryReplacement": "={{ [ $json.asked_by, $json.question, $json.channel, $json.thread_ts, $json.department ] }}"
+          "queryReplacement": "={{ [ $('When called').first().json.asked_by, $('When called').first().json.question, $('When called').first().json.channel, $('When called').first().json.thread_ts, $('When called').first().json.department ] }}"
         }
       },
-      "id": "556971f3-4fad-5174-8f51-d8461c6b0a43",
+      "id": "8787c78c-1162-4785-8ab7-0141f4a902e2",
       "name": "Log question, find owner",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        240,
-        304
+        272,
+        240
       ],
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
     },
     {
       "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('When called').item.json.channel }}"
-        },
-        "text": "=I don't have that yet. I've asked {{ $json.owner_name.split(' ')[0] }} in {{ $('When called').item.json.department }}, I'll reply here when they answer.",
-        "otherOptions": {
-          "post_id": {
-            "replyValues": {
-              "thread_ts": "={{ $('When called').item.json.thread_ts }}"
-            }
-          }
-        }
+        "content": "## Build 5. Improve: the brain asks\nLogs the question, posts to #brain-alerts with an @mention of the department owner, and tells the asker. Reply intake is still TODO: the question stays open in unanswered_questions until it is built."
       },
-      "id": "5c5f546c-8a20-5f20-bdb2-6310f6a5bb41",
-      "name": "Tell the asker",
-      "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
-      "position": [
-        480,
-        304
-      ],
-      "webhookId": "e1d13586-11cd-402b-b59f-69fab0a86fef",
-      "credentials": {
-        "mattermostApi": {
-          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
-          "name": "Mattermost"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "create",
-        "user": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('Log question, find owner').item.json.owner_slack_id }}"
-        },
-        "message": "=Hi {{ $('Log question, find owner').item.json.owner_name.split(' ')[0] }}, someone asked AtliQ Brain a question it couldn't answer:\n\n*{{ $('When called').item.json.question }}*\n\nCan you answer it? Your answer is saved to company memory with your name and today's date.\n\n_Reply in this thread with your response._"
-      },
-      "id": "2c9030ce-5004-5f33-af5f-0880a26df6ed",
-      "name": "Ask the owner in Chat",
-      "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
-      "position": [
-        720,
-        304
-      ],
-      "webhookId": "d357f983-d0a5-46b3-842a-69ddf8dfe8ed",
-      "credentials": {
-        "mattermostApi": {
-          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
-          "name": "Mattermost"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const q = $('When called').item.json;\nconst o = $('Log question, find owner').item.json;\nconst answer = String($json.data && $json.data.text || '').trim();\nconst READERS = { product: 'all', company: 'all', hr: 'all', sales: 'all', marketing: 'marketing,sales,leadership', finance: 'finance,leadership', leadership: 'leadership' };\nconst today = new Date().toISOString().slice(0, 10);\nreturn { json: {\n  answer, owner_name: o.owner_name, question_id: o.id,\n  text: `Q: ${q.question}\\nA: ${answer}\\n(Answered by ${o.owner_name}, ${q.department}, ${today})`,\n  metadata: { source: 'owner_answer', source_id: `qa:${o.id}`, title: `Answer from ${o.owner_name}: ${q.question.slice(0, 60)}`,\n    url: '', department: q.department, readers: READERS[q.department] || 'leadership', doc_type: 'memory', updated_at: today },\n} };"
-      },
-      "id": "4b30aa75-0659-5ff8-815a-3d53f6c27799",
-      "name": "Turn the answer into memory",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        960,
-        304
-      ]
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "mode": "list",
-          "value": "atliqW1sStoreMem",
-          "cachedResultName": "W1s Store in memory (sub-workflow)"
-        },
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "id": "36fb3605-429d-5bae-b3f2-ce2cd00a66dd",
-      "name": "Store in memory",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        1200,
-        304
-      ]
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "update unanswered_questions set status = 'answered', answer = $2, answered_by = $3, answered_at = now() where id = $1;",
-        "options": {
-          "queryBatching": "independently",
-          "queryReplacement": "={{ [ $('Turn the answer into memory').item.json.question_id, $('Turn the answer into memory').item.json.answer, $('Turn the answer into memory').item.json.owner_name ] }}"
-        }
-      },
-      "id": "bde04661-a935-50bf-b874-e2c64721ba40",
-      "name": "Mark answered",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.8,
-      "position": [
-        1440,
-        304
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
-          "name": "Postgres (admin)"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('When called').item.json.channel }}"
-        },
-        "text": "={{ $('Turn the answer into memory').item.json.answer }}\n_(from {{ $('Turn the answer into memory').item.json.owner_name }}, just now. Saved to memory, so next time I'll know.)_",
-        "otherOptions": {
-          "post_id": {
-            "replyValues": {
-              "thread_ts": "={{ $('When called').item.json.thread_ts }}"
-            }
-          }
-        }
-      },
-      "id": "412e229c-e91e-5796-a66a-e3ad5f7b2a4c",
-      "name": "Answer in the thread",
-      "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
-      "position": [
-        1680,
-        304
-      ],
-      "webhookId": "6a0dedf4-4b21-477d-9c54-128bade00574",
-      "credentials": {
-        "mattermostApi": {
-          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
-          "name": "Mattermost"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "content": "## Build 5. Improve: the brain asks\nLogs the question, DMs the department owner (waits up to 3 days), saves the answer to memory with name and date, then answers in the original thread.",
-        "height": 180,
-        "width": 520,
-        "color": 5
-      },
-      "id": "f3812705-b134-54a3-bf06-06c9470b4990",
+      "id": "c6caa76d-981a-47bc-b3e0-1259a6254814",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -48,
-        64
-      ]
-    }
-  ],
-  "pinData": {},
-  "connections": {
-    "When called": {
-      "main": [
-        [
-          {
-            "node": "Log question, find owner",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        0,
+        0
       ]
     },
+    {
+      "id": "086d142c-27d3-49da-b03f-5d1b46475e0d",
+      "name": "Config",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        272,
+        464
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from brain_config where id = 1;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres (admin)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "0277026c-37eb-4c5f-9a63-f6cc2fc6fb16",
+      "name": "Tell the asker",
+      "type": "n8n-nodes-base.mattermost",
+      "typeVersion": 1,
+      "position": [
+        496,
+        240
+      ],
+      "parameters": {
+        "channelId": "={{ $('When called').item.json.channel }}",
+        "message": "=I don't have that yet. I've asked {{ $json.owner_name.split(' ')[0] }} in {{ $('When called').item.json.department }}, I'll reply here when they answer.",
+        "attachments": [],
+        "otherOptions": {
+          "root_id": "={{ $('When called').item.json.thread_ts }}"
+        }
+      },
+      "credentials": {
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
+        }
+      }
+    },
+    {
+      "id": "c1b6ebe8-963b-4f1f-85c1-7fcf0b14cd29",
+      "name": "Ask the owner",
+      "type": "n8n-nodes-base.mattermost",
+      "typeVersion": 1,
+      "position": [
+        720,
+        240
+      ],
+      "parameters": {
+        "channelId": "={{ $('Config').first().json.alerts_channel_id }}",
+        "message": "=<@{{ $('Log question, find owner').item.json.owner_slack_id }}> someone asked AtliQ Brain a question it couldn't answer ({{ $('When called').item.json.department }}):\n\n*{{ $('When called').item.json.question }}*\n\nCan you answer it? Your answer is saved to company memory with your name and today's date.",
+        "attachments": [],
+        "otherOptions": {}
+      },
+      "credentials": {
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
+        }
+      }
+    }
+  ],
+  "connections": {
     "Log question, find owner": {
       "main": [
         [
@@ -252,51 +162,29 @@
       "main": [
         [
           {
-            "node": "Ask the owner in Chat",
+            "node": "Ask the owner",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask the owner in Chat": {
+    "When called": {
       "main": [
         [
           {
-            "node": "Turn the answer into memory",
+            "node": "Config",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Turn the answer into memory": {
+    "Config": {
       "main": [
         [
           {
-            "node": "Store in memory",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Store in memory": {
-      "main": [
-        [
-          {
-            "node": "Mark answered",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Mark answered": {
-      "main": [
-        [
-          {
-            "node": "Answer in the thread",
+            "node": "Log question, find owner",
             "type": "main",
             "index": 0
           }
@@ -304,16 +192,47 @@
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "errorWorkflow": "3a0GzscWphrHWB1P",
+    "availableInMCP": true
   },
-  "versionId": "1458821b-24f0-4bce-b64f-c1872baeba48",
+  "staticData": null,
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
   "nodeGroups": [],
-  "id": "atliqW4aAskOwner",
-  "tags": []
+  "pinData": {},
+  "versionId": "e0bdb537-6850-4bcb-b5cc-d9cd361607d4",
+  "activeVersionId": "0d1aca1a-176a-4942-9d3d-7102383f3ea0",
+  "versionCounter": 14,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:37:31.306Z",
+      "createdAt": "2026-12-21T20:37:31.306Z",
+      "role": "workflow:owner",
+      "workflowId": "4b4Y0zHIccp1jOKr",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Restore operation field on Log question",
+    "description": "The unwrap replaced the node's parameters wholesale and dropped operation: executeQuery, which made the query field invalid. Restored it together with the query and the $('When called') query replacement."
+  }
 }

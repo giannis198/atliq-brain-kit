@@ -1,5 +1,11 @@
 {
+  "updatedAt": "2026-12-28T11:16:40.214Z",
+  "createdAt": "2026-12-21T20:37:47.603Z",
+  "id": "4YeKmH9uGKwwTPTZ",
   "name": "W4b Improve: teach with approval (sub-workflow)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {
@@ -19,32 +25,41 @@
             },
             {
               "name": "thread_ts"
+            },
+            {
+              "name": "action"
+            },
+            {
+              "name": "owner_name"
+            },
+            {
+              "name": "department"
             }
           ]
         }
       },
-      "id": "99a2a1a0-9b81-58b7-b2cb-3dcaf9250532",
+      "id": "e249190c-f2f7-4648-aec8-e00869cc2d39",
       "name": "When called",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        304
+        32,
+        1040
       ]
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Someone at AtliQ asked the company brain to remember this:\n\"{{ $json.fact }}\"\n\nWhich department owns this kind of information? Answer with exactly one word from this list and nothing else:\nproduct, sales, finance, marketing, hr, leadership, company\n\nHints: refunds, returns, warranty, pricing rules and product policies belong to product. Discounts, deals and customers belong to sales. Margins, budgets approvals and costs belong to finance. Campaigns and co-op spend belong to marketing. Leave and people policies belong to hr.",
+        "text": "=Someone at AtliQ asked the company brain to remember this:\n\"{{ $('When called').item.json.fact }}\"\n\nWhich department owns this kind of information? Answer with exactly one word from this list and nothing else:\nproduct, sales, finance, marketing, hr, leadership, company\n\nHints: refunds, returns, warranty, pricing rules and product policies belong to product. Discounts, deals and customers belong to sales. Margins, budgets approvals and costs belong to finance. Campaigns and co-op spend belong to marketing. Leave and people policies belong to hr.",
         "batching": {}
       },
-      "id": "d91f1b52-4b8d-57f7-bad2-122e41783387",
+      "id": "72b40f70-9cc3-4537-8627-e77a18e2486d",
       "name": "Which department owns this?",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
       "position": [
-        240,
-        304
+        1552,
+        1152
       ]
     },
     {
@@ -52,13 +67,13 @@
         "mode": "runOnceForEachItem",
         "jsCode": "const allowed = ['product','sales','finance','marketing','hr','leadership','company'];\nconst d = String($json.text || '').toLowerCase().match(/[a-z]+/);\nreturn { json: { department: d && allowed.includes(d[0]) ? d[0] : 'company' } };"
       },
-      "id": "3bdc35c1-ffde-594b-9bff-c396454ad6ec",
+      "id": "c2999686-cf00-4958-9a23-2e8a6c6b0dc1",
       "name": "Clean department",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
-        304
+        1904,
+        1152
       ]
     },
     {
@@ -70,45 +85,37 @@
           "queryReplacement": "={{ [ $json.department ] }}"
         }
       },
-      "id": "9ebc6eef-682b-547d-b1e1-195f3d31d9f8",
+      "id": "04323976-b6b6-4ee3-ac12-1d6c4c5eccae",
       "name": "Find owner",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        720,
-        304
+        2128,
+        1152
       ],
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
     },
     {
       "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('When called').item.json.channel }}"
-        },
-        "text": "=Got it. Before I change company memory, I've asked {{ $json.owner_name.split(' ')[0] }} to approve.",
+        "channelId": "={{ $('When called').item.json.channel }}",
+        "message": "=Got it. Before I change company memory, I've asked {{ $json.owner_name.split(' ')[0] }} to approve.",
+        "attachments": [],
         "otherOptions": {
-          "post_id": {
-            "replyValues": {
-              "thread_ts": "={{ $('When called').item.json.thread_ts }}"
-            }
-          }
+          "root_id": "={{ $('When called').item.json.thread_ts }}"
         }
       },
-      "id": "35496627-c088-5ccb-a330-6e62f75b3875",
+      "id": "487e9c40-f081-4170-b13f-db81063b78b0",
       "name": "Tell the asker",
       "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
+      "typeVersion": 1,
       "position": [
-        960,
-        304
+        2464,
+        1232
       ],
       "webhookId": "852237b8-7e99-4e4e-80ef-dba1dd5e1ea1",
       "credentials": {
@@ -120,21 +127,18 @@
     },
     {
       "parameters": {
-        "operation": "create",
-        "user": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('Find owner').item.json.owner_slack_id }}"
-        },
-        "message": "={{ $('When called').item.json.asker_name }} wants AtliQ Brain to remember:\n\n*{{ $('When called').item.json.fact }}*\n\nApprove to update company memory.\n\n_Reply in this thread with your response._"
+        "channelId": "={{ $('Config').first().json.alerts_channel_id }}",
+        "message": "=<@{{ $('Find owner').item.json.owner_slack_id }}> {{ $('When called').item.json.asker_name }} wants AtliQ Brain to remember:\n\n*{{ $('When called').item.json.fact }}*\n\nApprove to update company memory.\n\n_Reply in this thread with *approve* or *reject*._",
+        "attachments": [],
+        "otherOptions": {}
       },
-      "id": "ab950f74-6a91-5521-a74c-0d1ddc34c41d",
+      "id": "a04beea5-719e-4928-9e76-3fd9cda13649",
       "name": "Ask owner to approve",
       "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
+      "typeVersion": 1,
       "position": [
-        1200,
-        304
+        2688,
+        1232
       ],
       "webhookId": "90a8d85d-d5ae-4e09-b267-803fad297078",
       "credentials": {
@@ -150,13 +154,13 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose",
+            "typeValidation": "strict",
             "version": 2
           },
           "conditions": [
             {
               "id": "81a7d030-7ae0-57a8-997d-287c3d854af9",
-              "leftValue": "={{ $json.data.approved }}",
+              "leftValue": "={{ $('When called').first().json.action === 'approve' }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -169,74 +173,75 @@
         },
         "options": {}
       },
-      "id": "81a7d030-7ae0-57a8-997d-287c3d854af9",
+      "id": "4fac681f-19e5-454f-a95e-1ce0e4a283b4",
       "name": "Approved?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1440,
-        304
+        544,
+        1040
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const q = $('When called').item.json;\nconst o = $('Find owner').item.json;\nconst dept = $('Clean department').item.json.department;\nconst READERS = { product: 'all', company: 'all', hr: 'all', sales: 'all', marketing: 'marketing,sales,leadership', finance: 'finance,leadership', leadership: 'leadership' };\nconst today = new Date().toISOString().slice(0, 10);\nreturn { json: {\n  text: `${q.fact}\\n(Update approved by ${o.owner_name} on ${today}, requested by ${q.asker_name})`,\n  metadata: { source: 'teach', source_id: `teach:${Date.now()}`, title: `Update approved by ${o.owner_name}`,\n    url: '', department: dept, readers: READERS[dept] || 'leadership', doc_type: 'memory', updated_at: today },\n} };"
+        "jsCode": "const q = $('When called').first().json;\nconst owner = q.owner_name;\nconst dept = q.department;\nconst READERS = { product: 'all', company: 'all', hr: 'all', sales: 'all', marketing: 'marketing,sales,leadership', finance: 'finance,leadership', leadership: 'leadership' };\nconst today = new Date().toISOString().slice(0, 10);\nreturn { json: {\n  text: `${q.fact}\\n(Update approved by ${owner} on ${today}, requested by ${q.asker_name})`,\n  metadata: { source: 'teach', source_id: `teach:${Date.now()}`, title: `Update approved by ${owner}`,\n    url: '', department: dept, readers: READERS[dept] || 'leadership', doc_type: 'memory', updated_at: today },\n} };"
       },
-      "id": "b3ff0e0a-d97d-5527-8d11-8d136354d88c",
+      "id": "a3129cc7-ba7a-4322-9972-81159ab1a929",
       "name": "Make memory",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        208
+        768,
+        944
       ]
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
+          "value": "DBkhqsVX0aD9h7eo",
           "mode": "list",
-          "value": "atliqW1sStoreMem",
+          "cachedResultUrl": "/workflow/DBkhqsVX0aD9h7eo",
           "cachedResultName": "W1s Store in memory (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
         },
         "options": {
           "waitForSubWorkflow": true
         }
       },
-      "id": "7ca6eb8c-344f-57d2-a4a2-ca42d6a25a63",
+      "id": "7a82eb4a-14d2-48dd-a80e-f1ed60687f10",
       "name": "Store in memory",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1920,
-        208
+        992,
+        944
       ]
     },
     {
       "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('When called').item.json.channel }}"
-        },
-        "text": "=Done. {{ $('Find owner').item.json.owner_name.split(' ')[0] }} approved, so memory is updated.",
+        "channelId": "={{ $('When called').first().json.channel }}",
+        "message": "=Done. {{ $('When called').first().json.owner_name.split(' ')[0] }} approved, so memory is updated.",
+        "attachments": [],
         "otherOptions": {
-          "post_id": {
-            "replyValues": {
-              "thread_ts": "={{ $('When called').item.json.thread_ts }}"
-            }
-          }
+          "root_id": "={{ $('When called').first().json.thread_ts }}"
         }
       },
-      "id": "2f612f34-fad4-5b3d-bf2e-174bf3fc6702",
+      "id": "51f1d560-e651-4c1b-956e-6fe06dbbf9b4",
       "name": "Done",
       "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
+      "typeVersion": 1,
       "position": [
-        2160,
-        208
+        1216,
+        944
       ],
       "webhookId": "93d5da6d-0efc-484d-a52a-8180d7379bad",
       "credentials": {
@@ -248,28 +253,20 @@
     },
     {
       "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('When called').item.json.channel }}"
-        },
-        "text": "={{ $('Find owner').item.json.owner_name.split(' ')[0] }} didn't approve, so memory stays as it is.",
+        "channelId": "={{ $('When called').first().json.channel }}",
+        "message": "={{ $('When called').first().json.owner_name.split(' ')[0] }} didn't approve, so memory stays as it is.",
+        "attachments": [],
         "otherOptions": {
-          "post_id": {
-            "replyValues": {
-              "thread_ts": "={{ $('When called').item.json.thread_ts }}"
-            }
-          }
+          "root_id": "={{ $('When called').first().json.thread_ts }}"
         }
       },
-      "id": "b5a9b77a-7721-5485-96d6-6857887e5384",
+      "id": "eeb324ef-158e-4864-bd79-e7d8962960f9",
       "name": "Not approved",
       "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
+      "typeVersion": 1,
       "position": [
-        1680,
-        448
+        1840,
+        832
       ],
       "webhookId": "4f88f336-451f-4ba7-b082-7842b2cd4c4c",
       "credentials": {
@@ -281,81 +278,138 @@
     },
     {
       "parameters": {
-        "content": "## Teach: \"@AtliQ Brain remember, ...\"\nThe LLM picks the owning department, the owner gets Approve / Reject in Slack, and only an approved fact goes into memory.",
-        "height": 180,
-        "width": 520,
-        "color": 5
+        "content": "## Teach: \"@AtliQ Brain remember, ...\"\nThe LLM picks the owning department, the ask posts to #brain-alerts with an @mention of the owner, and only an approved fact goes into memory.\nThe owner replies *approve* or *reject* in the ask thread; W8 Approval intake matches that reply to pending_approvals and calls this workflow back with action=approve|reject, which routes through Approved?/Rejected? to the store or decline nodes.",
+        "width": 1072
       },
-      "id": "dde9ceee-120a-5f07-a831-fa0ba3d2bc37",
+      "id": "0b74acc6-bcec-4c4d-a2ea-f9d08b32e839",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -48,
-        64
+        896,
+        368
       ]
     },
     {
       "parameters": {
-        "model": "openai/gpt-oss-120b",
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
-      "typeVersion": 1,
-      "position": [
-        32,
-        576
-      ],
-      "id": "c958e9fe-e8ca-4262-bd7d-8ccf4d3855a5",
-      "name": "Groq Chat Model",
-      "credentials": {
-        "groqApi": {
-          "id": "sCwxYEDW15CQTLoO",
-          "name": "Groq (free option)"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "model": {
-          "__rl": true,
-          "mode": "list",
-          "value": "claude-sonnet-5",
-          "cachedResultName": "Claude Sonnet 5"
-        },
+        "model": "openrouter/free",
         "options": {
           "temperature": 0
         }
       },
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.6,
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
       "position": [
-        176,
-        512
+        1624,
+        1384
       ],
-      "id": "21ba7b91-61e7-43de-a8e7-011a38088a1f",
+      "id": "582deef6-7947-421f-9a89-578f68affbde",
       "name": "LLM Chat Model",
       "credentials": {
-        "anthropicApi": {
-          "id": "oTyECXpDWcxLAn6n",
-          "name": "LLM API"
+        "openRouterApi": {
+          "id": "REPLACE_WITH_OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from brain_config where id = 1;",
+        "options": {
+          "queryBatching": "independently"
+        }
+      },
+      "id": "ae6b33ef-be8e-4e5a-8af0-0886204b74d6",
+      "name": "Config",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        320,
+        1040
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b7c2f1aa-4d5e-4a6b-9c8d-1e2f3a4b5c6d",
+              "leftValue": "={{ $('When called').first().json.action === 'reject' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b0832b02-bc2d-4e6d-a09a-8dd9fce57863",
+      "name": "Rejected?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const w = $('When called').first().json;\nconst ask = $('Ask owner to approve').first().json;\nconst dept = $('Clean department').first().json;\nconst owner = $('Find owner').first().json;\nreturn { json: {\n  ask_id: ask.id,\n  department: dept.department,\n  payload: JSON.stringify({ fact: w.fact, asker_name: w.asker_name, owner_name: owner.owner_name, channel: w.channel, thread_ts: w.thread_ts }),\n  user: w.user,\n} };"
+      },
+      "id": "0dacd9cf-5d1b-4a80-a16e-d186bcc80b95",
+      "name": "Remember ask",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        1232
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into pending_approvals (kind, ask_post_id, department, payload, requested_by)\nvalues ('teach', $1, $2, $3::jsonb, $4)\non conflict (ask_post_id) do nothing\nreturning id",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $json.ask_id, $json.department, $json.payload, $json.user ] }}"
+        }
+      },
+      "id": "f6f49a58-496c-46d0-af54-09acc957beaa",
+      "name": "Save pending",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        3136,
+        1232
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres (admin)"
         }
       }
     }
   ],
-  "pinData": {},
   "connections": {
-    "When called": {
-      "main": [
-        [
-          {
-            "node": "Which department owns this?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Which department owns this?": {
       "main": [
         [
@@ -372,6 +426,68 @@
         [
           {
             "node": "Find owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Make memory",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make memory": {
+      "main": [
+        [
+          {
+            "node": "Store in memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Which department owns this?",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store in memory": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "Config",
             "type": "main",
             "index": 0
           }
@@ -400,7 +516,7 @@
         ]
       ]
     },
-    "Ask owner to approve": {
+    "Config": {
       "main": [
         [
           {
@@ -411,73 +527,126 @@
         ]
       ]
     },
-    "Approved?": {
+    "Rejected?": {
       "main": [
-        [
-          {
-            "node": "Make memory",
-            "type": "main",
-            "index": 0
-          }
-        ],
         [
           {
             "node": "Not approved",
             "type": "main",
             "index": 0
           }
-        ]
-      ]
-    },
-    "Make memory": {
-      "main": [
-        [
-          {
-            "node": "Store in memory",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Store in memory": {
-      "main": [
-        [
-          {
-            "node": "Done",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Groq Chat Model": {
-      "ai_languageModel": [
-        []
-      ]
-    },
-    "LLM Chat Model": {
-      "ai_languageModel": [
+        ],
         [
           {
             "node": "Which department owns this?",
-            "type": "ai_languageModel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask owner to approve": {
+      "main": [
+        [
+          {
+            "node": "Remember ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remember ask": {
+      "main": [
+        [
+          {
+            "node": "Save pending",
+            "type": "main",
             "index": 0
           }
         ]
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "errorWorkflow": "3a0GzscWphrHWB1P",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "b20df084-4f79-4aa2-b4ae-4e00bd7ff045",
-  "nodeGroups": [],
-  "id": "atliqW4bTeach000",
-  "tags": []
+  "staticData": null,
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "nodeGroups": [
+    {
+      "id": "cf965450-4683-446b-b40f-76d5df9ab567",
+      "name": "Tell the asker and ask the owner",
+      "nodeIds": [
+        "487e9c40-f081-4170-b13f-db81063b78b0",
+        "a04beea5-719e-4928-9e76-3fd9cda13649",
+        "0dacd9cf-5d1b-4a80-a16e-d186bcc80b95",
+        "f6f49a58-496c-46d0-af54-09acc957beaa"
+      ],
+      "description": "Askers get a threaded reply; owner gets an at-mention in #brain-alerts; the ask's post id is saved to pending_approvals for W8 Approval intake"
+    },
+    {
+      "id": "b538b4dc-2aa6-4316-b6ef-6fedc858d196",
+      "name": "Classify the fact",
+      "nodeIds": [
+        "582deef6-7947-421f-9a89-578f68affbde",
+        "72b40f70-9cc3-4537-8627-e77a18e2486d",
+        "c2999686-cf00-4958-9a23-2e8a6c6b0dc1",
+        "04323976-b6b6-4ee3-ac12-1d6c4c5eccae"
+      ],
+      "description": "LLM picks the owning department, query resolves its owner"
+    },
+    {
+      "id": "b4859af9-e1f9-4ddb-99e4-9af20c05be9a",
+      "name": "Approval routing and store",
+      "nodeIds": [
+        "ae6b33ef-be8e-4e5a-8af0-0886204b74d6",
+        "4fac681f-19e5-454f-a95e-1ce0e4a283b4",
+        "b0832b02-bc2d-4e6d-a09a-8dd9fce57863",
+        "a3129cc7-ba7a-4322-9972-81159ab1a929",
+        "7a82eb4a-14d2-48dd-a80e-f1ed60687f10",
+        "51f1d560-e651-4c1b-956e-6fe06dbbf9b4"
+      ],
+      "description": "action=approve stores the fact via W1s and confirms in the ask thread; action=reject and unknown action leave the group to their reply/ask nodes"
+    }
+  ],
+  "pinData": {},
+  "versionId": "b6f33865-fff8-4bab-b907-9be959aeca8d",
+  "activeVersionId": "deb24e2c-3abe-414b-a15b-c3bb6be61403",
+  "versionCounter": 53,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:37:47.605Z",
+      "createdAt": "2026-12-21T20:37:47.605Z",
+      "role": "workflow:owner",
+      "workflowId": "4YeKmH9uGKwwTPTZ",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
 }

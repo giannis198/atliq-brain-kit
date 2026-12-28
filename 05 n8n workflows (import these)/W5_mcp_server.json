@@ -1,18 +1,24 @@
 {
+  "updatedAt": "2026-12-26T10:11:54.644Z",
+  "createdAt": "2026-12-21T20:39:43.014Z",
+  "id": "ql81Tw6cYQvGSGm4",
   "name": "W5 Act: MCP server for AI apps",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {
         "path": "CHANGE-ME-long-random-path",
         "instructions": "AtliQ Hardware's company brain. Use ask_atliq_brain for any question about AtliQ's policies, decisions, partners or sales numbers. Use log_decision only when the user explicitly asks to log or record a decision; a human approves it in Slack first."
       },
-      "id": "a9790529-fb9c-5bcc-8e01-7ee38b19632f",
+      "id": "124dd8b6-9224-4d96-af25-e42a16bc6ec5",
       "name": "MCP Server Trigger",
       "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
       "typeVersion": 2,
       "position": [
-        304,
-        208
+        224,
+        368
       ],
       "webhookId": "fac03dba-b27b-4417-ab1e-24f6619dd68a"
     },
@@ -22,7 +28,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "atliqW3BrainAgnt",
+          "value": "WUv2RTLGbx0WJ1Hk",
           "cachedResultName": "W3 Brain agent (sub-workflow)"
         },
         "workflowInputs": {
@@ -100,17 +106,15 @@
           ],
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
-        },
-        "asker_name": "MCP client user (leadership)",
-        "asker_soul": "Leadership user in the MCP client app. Answer first, numbers in USD millions, then sources."
+        }
       },
-      "id": "b3b54c2d-4364-5e4d-b96a-64a549b3e1a6",
+      "id": "0f2847bb-6e84-46d4-b8f3-6a537c009316",
       "name": "ask_atliq_brain",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        160,
-        448
+        232,
+        600
       ]
     },
     {
@@ -119,7 +123,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "atliqW5bLogDecsn",
+          "value": "ij3gb8DNqCZMDyNw",
           "cachedResultName": "W5b Act: log decision with approval (sub-workflow)"
         },
         "workflowInputs": {
@@ -177,13 +181,13 @@
           "convertFieldsToString": true
         }
       },
-      "id": "213d63dc-9d07-5131-af40-4c6ce3c473a6",
+      "id": "a2b56b57-f589-4574-85f8-e78952d9b4bd",
       "name": "log_decision",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        448,
-        448
+        360,
+        600
       ]
     },
     {
@@ -193,17 +197,16 @@
         "width": 600,
         "color": 3
       },
-      "id": "0d1573bb-9a67-5768-bae0-7bf3fa358861",
+      "id": "0d837901-45e0-4846-92ef-f641f80d9a01",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -64,
-        -160
+        0,
+        0
       ]
     }
   ],
-  "pinData": {},
   "connections": {
     "ask_atliq_brain": {
       "ai_tool": [
@@ -228,16 +231,44 @@
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "errorWorkflow": "3a0GzscWphrHWB1P",
+    "availableInMCP": true
   },
-  "versionId": "60e0f1bd-3309-4806-9d68-92668dd83e69",
+  "staticData": null,
+  "meta": null,
   "nodeGroups": [],
-  "id": "atliqW5McpServer",
-  "tags": []
+  "pinData": {},
+  "versionId": "7a73bdbe-14db-4d6c-a83a-2d2c0e67f548",
+  "activeVersionId": "7a73bdbe-14db-4d6c-a83a-2d2c0e67f548",
+  "versionCounter": 4,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:39:43.016Z",
+      "createdAt": "2026-12-21T20:39:43.016Z",
+      "role": "workflow:owner",
+      "workflowId": "ql81Tw6cYQvGSGm4",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 7a73bdbe",
+    "description": ""
+  }
 }

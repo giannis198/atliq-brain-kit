@@ -1,15 +1,21 @@
 {
+  "updatedAt": "2026-12-27T14:57:28.023Z",
+  "createdAt": "2026-12-21T20:39:03.027Z",
+  "id": "3a0GzscWphrHWB1P",
   "name": "W1b Alerts: errors to #brain-alerts",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {},
-      "id": "443065c1-6f35-59ef-a390-4ff889fca25b",
+      "id": "8eb9e556-5a0f-4feb-a03c-ed4a6dc47db8",
       "name": "When any workflow fails",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        0,
-        304
+        48,
+        240
       ]
     },
     {
@@ -20,40 +26,36 @@
           "queryBatching": "independently"
         }
       },
-      "id": "e7c588d6-a11c-5534-90a3-95d58d85a6ad",
+      "id": "4f748fe0-a6f4-468d-8408-ca98fcb77fa5",
       "name": "Config",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        240,
-        304
+        272,
+        240
       ],
       "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
     },
     {
       "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $json.alerts_channel_id }}"
-        },
-        "text": "=:rotating_light: *{{ $('When any workflow fails').item.json.workflow.name }}* failed\n*Node:* {{ $('When any workflow fails').item.json.execution.lastNodeExecuted }}\n*Error:* {{ $('When any workflow fails').item.json.execution.error.message }}\n<{{ $('When any workflow fails').item.json.execution.url }}|Open the failed run>",
+        "channelId": "={{ $json.alerts_channel_id }}",
+        "message": "={{ $('When any workflow fails').item.json.execution.error.message }}",
+        "attachments": [],
         "otherOptions": {}
       },
-      "id": "7aa21632-db12-53a3-a0e1-61e98b2761d1",
+      "id": "1b91c650-f49c-4a3b-ab78-f69297bcf7fb",
       "name": "Post to #brain-alerts",
       "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
+      "typeVersion": 1,
       "position": [
-        480,
-        304
+        512,
+        240
       ],
       "webhookId": "11a4fe3d-9218-42ec-b4b3-137e01e62311",
       "credentials": {
@@ -70,17 +72,16 @@
         "width": 420,
         "color": 7
       },
-      "id": "033c537a-60bb-5f86-b6e9-7499045bf7a7",
+      "id": "3dd03460-1b37-4bb3-a13c-c44d1bc46652",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -48,
-        64
+        0,
+        0
       ]
     }
   ],
-  "pinData": {},
   "connections": {
     "When any workflow fails": {
       "main": [
@@ -105,15 +106,43 @@
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner"
+    "availableInMCP": true
   },
-  "versionId": "a650581a-47a9-403b-b32d-50a36031e769",
+  "staticData": null,
+  "meta": null,
   "nodeGroups": [],
-  "id": "atliqW1bAlerts00",
-  "tags": []
+  "pinData": {},
+  "versionId": "7a0d7574-0921-433f-bba5-7b2991311cae",
+  "activeVersionId": "7a0d7574-0921-433f-bba5-7b2991311cae",
+  "versionCounter": 10,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:39:03.031Z",
+      "createdAt": "2026-12-21T20:39:03.031Z",
+      "role": "workflow:owner",
+      "workflowId": "3a0GzscWphrHWB1P",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 7a0d7574",
+    "description": ""
+  }
 }

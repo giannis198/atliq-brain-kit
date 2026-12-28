@@ -1,0 +1,692 @@
+{
+  "updatedAt": "2026-12-28T11:04:42.326Z",
+  "createdAt": "2026-12-28T10:46:10.126Z",
+  "id": "N8Yl3U5X2abI85TA",
+  "name": "W8 Approval intake: owner replies to an ask",
+  "description": "Turns an owner reply (approve/reject) in an #brain-alerts ask thread into a memory update: matches the reply to pending_approvals, checks department ownership, and calls W4b back with action=approve|reject.",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "approval-intake",
+        "options": {}
+      },
+      "id": "0db675d5-0540-4a75-8c59-25a7cd0e1057",
+      "name": "When someone replies in #brain-alerts",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        608
+      ],
+      "webhookId": "bb7347ae-e64b-412c-9cd8-5090f5dfd3af"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const b = item.json.body || item.json.event || item.json;\n  if (!b.user_id || !b.post_id) continue;\n  out.push({ json: {\n    text: String(b.text || '').trim(),\n    post_id: String(b.post_id),\n    user_id: String(b.user_id),\n    channel_id: String(b.channel_id || ''),\n  }});\n}\nreturn out;"
+      },
+      "id": "9e8028a3-c9b7-485e-b886-86da5c016c10",
+      "name": "Parse reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select p.id, p.ask_post_id, p.department, p.payload, p.requested_by,\n       d.owner_slack_id, d.owner_name\nfrom mm_posts mp\njoin pending_approvals p on p.ask_post_id = coalesce(nullif(mp.rootid, ''), mp.id)\n                        and p.status = 'pending'\nleft join department_owners d on d.department = p.department\nwhere mp.id = $1\n  and $2 <> (select brain_bot_user_id from brain_config where id = 1)\nlimit 1",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $('Parse reply').first().json.post_id, $('Parse reply').first().json.user_id ] }}}"
+        }
+      },
+      "id": "f0bf8e09-5591-4404-8bd2-6f9a25116888",
+      "name": "Find pending",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        992,
+        752
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1f8a2b4-3d6e-4f7a-8b9c-0d1e2f3a4b5c",
+              "leftValue": "={{ $json.owner_slack_id != null && $json.owner_slack_id === $('Parse reply').first().json.user_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "37dd2e23-5e7a-4c1a-8db6-07bdb4ec5c3d",
+      "name": "Is owner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1216,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d2a9b3c5-4e7f-4a8b-9c0d-1e2f3a4b5c6d",
+              "leftValue": "={{ /^approve\\b/i.test($('Parse reply').first().json.text) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9dd5af20-b48c-4de7-b6d7-acda587ee0d7",
+      "name": "Approve?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1648,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update pending_approvals\nset status = 'approved', decided_by = $2, decided_at = now()\nwhere id = $1 and status = 'pending'\nreturning id",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $json.id, $('Parse reply').first().json.user_id ] }}"
+        }
+      },
+      "id": "e6f76345-0752-47c6-a6a3-ef373b7e0c8a",
+      "name": "Mark approved",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1872,
+        576
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "4YeKmH9uGKwwTPTZ",
+          "cachedResultName": "W4b Improve: teach with approval (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "approve",
+            "fact": "={{ $('Find pending').first().json.payload.fact }}",
+            "user": "={{ $('Find pending').first().json.requested_by }}",
+            "asker_name": "={{ $('Find pending').first().json.payload.asker_name }}",
+            "channel": "={{ $('Find pending').first().json.payload.channel }}",
+            "thread_ts": "={{ $('Find pending').first().json.payload.thread_ts }}",
+            "owner_name": "={{ $('Find pending').first().json.owner_name }}",
+            "department": "={{ $('Find pending').first().json.department }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "fact",
+              "displayName": "fact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user",
+              "displayName": "user",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_name",
+              "displayName": "asker_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "thread_ts",
+              "displayName": "thread_ts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "owner_name",
+              "displayName": "owner_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "54697c9c-128d-474a-baac-42f9c7ef07c9",
+      "name": "Store the fact (W4b)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2096,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e3b0c4d6-5f8a-4b9c-8d0e-2f3a4b5c6d7e",
+              "leftValue": "={{ /^reject\\b/i.test($('Parse reply').first().json.text) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "480a44b3-3e77-44ba-9136-1dff81961086",
+      "name": "Reject?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1872,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update pending_approvals\nset status = 'rejected', decided_by = $2, decided_at = now()\nwhere id = $1 and status = 'pending'\nreturning id",
+        "options": {
+          "queryBatching": "independently",
+          "queryReplacement": "={{ [ $json.id, $('Parse reply').first().json.user_id ] }}"
+        }
+      },
+      "id": "7962d093-4873-41fe-a727-e86ecc184e8a",
+      "name": "Mark rejected",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2096,
+        768
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "4YeKmH9uGKwwTPTZ",
+          "cachedResultName": "W4b Improve: teach with approval (sub-workflow)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "reject",
+            "fact": "={{ $('Find pending').first().json.payload.fact }}",
+            "user": "={{ $('Find pending').first().json.requested_by }}",
+            "asker_name": "={{ $('Find pending').first().json.payload.asker_name }}",
+            "channel": "={{ $('Find pending').first().json.payload.channel }}",
+            "thread_ts": "={{ $('Find pending').first().json.payload.thread_ts }}",
+            "owner_name": "={{ $('Find pending').first().json.owner_name }}",
+            "department": "={{ $('Find pending').first().json.department }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "fact",
+              "displayName": "fact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user",
+              "displayName": "user",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "asker_name",
+              "displayName": "asker_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "thread_ts",
+              "displayName": "thread_ts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "owner_name",
+              "displayName": "owner_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "department",
+              "displayName": "department",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7f2b20ac-17c4-4543-95d3-97e52e955759",
+      "name": "Decline the fact (W4b)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2320,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "channelId": "={{ $('Parse reply').first().json.channel_id }}",
+        "message": "=Please reply *approve* or *reject* to this ask.",
+        "otherOptions": {
+          "root_id": "={{ $('Find pending').first().json.ask_post_id }}"
+        }
+      },
+      "id": "19f044d2-8228-4043-b48d-d5142b190e59",
+      "name": "Ask for approve or reject",
+      "type": "n8n-nodes-base.mattermost",
+      "typeVersion": 1,
+      "position": [
+        2096,
+        960
+      ],
+      "credentials": {
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "channelId": "={{ $('Parse reply').first().json.channel_id }}",
+        "message": "={{ $json.owner_name ? 'Only ' + $json.owner_name.split(' ')[0] + ' can respond to this ask.' : 'No owner is configured for this department, so nobody can respond.' }}",
+        "otherOptions": {
+          "root_id": "={{ $('Find pending').first().json.ask_post_id }}"
+        }
+      },
+      "id": "0ab39846-b343-4876-bc62-20b2b58348ae",
+      "name": "Only the owner can reply",
+      "type": "n8n-nodes-base.mattermost",
+      "typeVersion": 1,
+      "position": [
+        1632,
+        1232
+      ],
+      "credentials": {
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Approval intake (W8)\nA second Mattermost outgoing webhook on #brain-alerts (no trigger words) posts every message here. Mattermost's payload has no thread ids, so Find pending joins mm_posts (postgres_fdw -> mattermost.posts) to resolve the reply's thread root and match it to a pending ask; the bot itself is excluded via brain_config.brain_bot_user_id. Only the department owner may decide. approve -> Mark approved -> W4b stores the fact; reject -> W4b declines; other replies in an ask thread get a clarification. The status=pending guard makes duplicate replies no-ops."
+      },
+      "id": "18cf88ac-66a4-4695-80cf-341ba054f85c",
+      "name": "Sticky Note ef99060f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        752,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "When someone replies in #brain-alerts": {
+      "main": [
+        [
+          {
+            "node": "Parse reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse reply": {
+      "main": [
+        [
+          {
+            "node": "Find pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find pending": {
+      "main": [
+        [
+          {
+            "node": "Is owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is owner?": {
+      "main": [
+        [
+          {
+            "node": "Approve?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Only the owner can reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve?": {
+      "main": [
+        [
+          {
+            "node": "Mark approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark approved": {
+      "main": [
+        [
+          {
+            "node": "Store the fact (W4b)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reject?": {
+      "main": [
+        [
+          {
+            "node": "Mark rejected",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask for approve or reject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark rejected": {
+      "main": [
+        [
+          {
+            "node": "Decline the fact (W4b)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "nodeGroups": [
+    {
+      "id": "c22aebae-084a-4507-8856-32a4d8324a6f",
+      "name": "Match the reply",
+      "nodeIds": [
+        "9e8028a3-c9b7-485e-b886-86da5c016c10",
+        "f0bf8e09-5591-4404-8bd2-6f9a25116888",
+        "37dd2e23-5e7a-4c1a-8db6-07bdb4ec5c3d"
+      ],
+      "description": "Webhook payload -> thread reply -> pending ask + owner check; non-owners and unmatched replies leave this group"
+    },
+    {
+      "id": "4097bc5d-c71f-4c8a-85a4-e1342af936e5",
+      "name": "Decide and act",
+      "nodeIds": [
+        "9dd5af20-b48c-4de7-b6d7-acda587ee0d7",
+        "e6f76345-0752-47c6-a6a3-ef373b7e0c8a",
+        "54697c9c-128d-474a-baac-42f9c7ef07c9",
+        "480a44b3-3e77-44ba-9136-1dff81961086",
+        "7962d093-4873-41fe-a727-e86ecc184e8a",
+        "7f2b20ac-17c4-4543-95d3-97e52e955759",
+        "19f044d2-8228-4043-b48d-d5142b190e59"
+      ],
+      "description": "approve flips pending_approvals and calls W4b to store; reject flips and calls W4b to decline; anything else gets a clarify reply"
+    }
+  ],
+  "pinData": {},
+  "versionId": "b25389ad-310e-418e-ba43-917a67a32118",
+  "activeVersionId": "b25389ad-310e-418e-ba43-917a67a32118",
+  "versionCounter": 16,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-28T10:46:10.133Z",
+      "createdAt": "2026-12-28T10:46:10.133Z",
+      "role": "workflow:owner",
+      "workflowId": "N8Yl3U5X2abI85TA",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Resolve thread root via mm_posts foreign table",
+    "description": "Mattermost's outgoing-webhook payload carries no root_id/parent_id, so Parse reply keeps post_id instead of thread ids, and Find pending joins the mm_posts foreign table (postgres_fdw into mattermost.posts) to resolve the reply's thread root and match it to the ask. refuse/clarify now thread their replies under the ask via ask_post_id."
+  }
+}

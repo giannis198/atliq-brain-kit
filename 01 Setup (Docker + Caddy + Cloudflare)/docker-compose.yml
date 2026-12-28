@@ -50,6 +50,9 @@ services:
       - MM_SQLSETTINGS_DATASOURCE=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/mattermost?sslmode=disable&connect_timeout=10
       - MM_SERVICESETTINGS_SITEURL=https://${CHAT_DOMAIN}
       - MM_SERVICESETTINGS_ENABLELOCALMODE=true
+      # Outgoing webhooks may only reach internal (reserved-range) addresses
+      # if explicitly allowed — needed for Mattermost -> n8n:5678 callbacks.
+      - MM_SERVICESETTINGS_ALLOWEDUNTRUSTEDINTERNALCONNECTIONS=n8n,172.16.0.0/12
       - TZ=Asia/Kolkata
     ports:
       - "8065:8065"

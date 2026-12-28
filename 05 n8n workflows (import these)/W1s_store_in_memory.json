@@ -1,17 +1,23 @@
 {
+  "updatedAt": "2026-12-27T14:07:16.371Z",
+  "createdAt": "2026-12-21T20:35:56.371Z",
+  "id": "DBkhqsVX0aD9h7eo",
   "name": "W1s Store in memory (sub-workflow)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {
         "inputSource": "passthrough"
       },
-      "id": "48d38503-3ec5-4d5d-85ef-e28f23283d78",
+      "id": "a74cd545-5a81-465a-86b1-dfa947338bc7",
       "name": "When called",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        -400,
-        200
+        7360,
+        2832
       ]
     },
     {
@@ -23,13 +29,13 @@
           "queryReplacement": "={{ [ $json.metadata.source_id ] }}"
         }
       },
-      "id": "61d38dee-8b1f-4978-a2df-46e25ed61573",
+      "id": "5aab6fb7-2921-48fc-acdb-93bc2cc5bccb",
       "name": "Delete old version",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        -160,
-        200
+        7584,
+        2832
       ],
       "credentials": {
         "postgres": {
@@ -40,43 +46,38 @@
     },
     {
       "parameters": {
-        "jsCode": "return $('When called').all();"
+        "jsCode": "return $('When called').all().filter(i => i.json.text && i.json.metadata?.source_id);"
       },
-      "id": "3f795512-b713-486f-ab18-f803f66cf36d",
+      "id": "d33b69ec-1b9d-4555-8017-f3d8ef705b11",
       "name": "Restore items",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        80,
-        200
+        7808,
+        2832
       ]
     },
     {
       "parameters": {
         "mode": "insert",
-        "tableName": {
-          "__rl": true,
-          "mode": "list",
-          "value": "documents",
-          "cachedResultName": "documents"
-        },
+        "tableName": "documents",
         "embeddingBatchSize": 50,
         "options": {
           "columnNames": {
-            "idColumnName": "id",
-            "contentColumnName": "content",
-            "metadataColumnName": "metadata",
-            "embeddingColumnName": "embedding"
-          }
+            "values": {
+              "contentColumnName": "content"
+            }
+          },
+          "skipInitializationCheck": true
         }
       },
-      "id": "71266c7d-c63a-4b90-81fe-540ec7314213",
+      "id": "f27e238f-7afd-4313-a5ea-01f9f8fcf88f",
       "name": "Save to memory",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.1,
       "position": [
-        320,
-        200
+        8064,
+        2832
       ],
       "credentials": {
         "postgres": {
@@ -129,13 +130,13 @@
           }
         }
       },
-      "id": "78b211ea-010c-4022-952f-6fbdabec53ab",
+      "id": "63430bf8-67d5-4076-a9a0-22b35c684d27",
       "name": "Read text and tags",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
       "typeVersion": 1.1,
       "position": [
-        368,
-        424
+        8176,
+        3072
       ]
     },
     {
@@ -144,24 +145,24 @@
         "chunkOverlap": 150,
         "options": {}
       },
-      "id": "fb653b3b-fd23-43fd-8994-1c660ce571d6",
+      "id": "c6c4fb91-1c06-41c0-95f7-43dc3ded6859",
       "name": "Split into chunks",
       "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
       "typeVersion": 1,
       "position": [
-        432,
-        616
+        8256,
+        3280
       ]
     },
     {
       "parameters": {},
-      "id": "14a098ea-a22d-4faf-905b-2299a0c5edd2",
+      "id": "d3454706-c8e1-4ada-8fa3-c448fd0a606a",
       "name": "Gemini embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
       "typeVersion": 1,
       "position": [
-        208,
-        424
+        7904,
+        3088
       ],
       "credentials": {
         "googlePalmApi": {
@@ -174,13 +175,13 @@
       "parameters": {
         "jsCode": "return [{ json: { stored: $('When called').all().length } }];"
       },
-      "id": "fee398da-d95e-4a80-bafd-f273d2824439",
+      "id": "a8dff7f6-6c06-40e6-b563-df4a9e36b4f2",
       "name": "Done",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        560,
-        200
+        8528,
+        2832
       ],
       "executeOnce": true
     }
@@ -264,8 +265,45 @@
       ]
     }
   },
-  "pinData": {},
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "4fdec8e1-6c51-40bf-9476-d1e4752e3c4c",
+  "activeVersionId": "4fdec8e1-6c51-40bf-9476-d1e4752e3c4c",
+  "versionCounter": 71,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:35:56.374Z",
+      "createdAt": "2026-12-21T20:35:56.374Z",
+      "role": "workflow:owner",
+      "workflowId": "DBkhqsVX0aD9h7eo",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 4fdec8e1",
+    "description": ""
   }
 }

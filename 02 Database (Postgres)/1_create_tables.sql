@@ -272,3 +272,56 @@ end $$;
 
 -- Quick self-check (should list 7 objects and nothing else):
 -- select table_name from information_schema.role_table_grants where grantee = 'brain_reader';
+
+-- =====================================================================
+-- Pending approvals (W4b asks -> W8 Approval intake).
+-- The ask's Mattermost post id is the join key: the owner replies in
+-- that thread, W8 matches root_id/parent_id here, flips status, then
+-- tells W4b to store or drop the fact. brain_reader gets no grant --
+-- approvals are not sales data.
+-- =====================================================================
+create table if not exists pending_approvals (
+  id            bigint generated always as identity primary key,
+  kind          text        not null default 'teach',   -- teach | decision
+  ask_post_id   text        not null unique,            -- post id of the ask in #brain-alerts
+  department    text        not null,
+  payload       jsonb       not null,                   -- fact + thread context for the reply
+  requested_by  text        not null,                   -- Mattermost user id of the asker
+  status        text        not null default 'pending', -- pending | approved | rejected
+  decided_by    text,
+  decided_at    timestamptz,
+  created_at    timestamptz not null default now()
+);
+
+-- Self-check (should be 0):
+-- select count(*) from pending_approvals;
+
+-- =====================================================================
+-- Mattermost thread resolution (W8 Approval intake).
+-- Mattermost's outgoing-webhook payload carries no root_id/parent_id,
+-- so W8 resolves a reply's thread root by joining this foreign table
+-- into mattermost.posts (same Postgres instance; the official image
+-- trusts localhost, hence the passwordless user mapping). Run this
+-- after Mattermost has booted once (it creates its own database).
+-- brain_reader gets no grant — this is chat data, not sales data.
+-- =====================================================================
+create extension if not exists postgres_fdw;
+
+create server if not exists mattermost_local
+  foreign data wrapper postgres_fdw
+  options (host '127.0.0.1', port '5432', dbname 'mattermost');
+
+create user mapping if not exists for postgres
+  server mattermost_local options (user 'postgres');
+
+create foreign table if not exists mm_posts (
+  id         varchar(26),
+  createat   bigint,
+  userid     varchar(26),
+  channelid  varchar(26),
+  rootid     varchar(26),
+  message    text
+) server mattermost_local options (table_name 'posts');
+
+-- Self-check (should return the reply's thread root, or 0 rows):
+-- select mp.id, mp.rootid from mm_posts mp limit 1;

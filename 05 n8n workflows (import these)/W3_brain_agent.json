@@ -1,5 +1,11 @@
 {
+  "updatedAt": "2026-12-28T08:56:42.601Z",
+  "createdAt": "2026-12-21T20:37:12.385Z",
+  "id": "WUv2RTLGbx0WJ1Hk",
   "name": "W3 Brain agent (sub-workflow)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {
@@ -26,13 +32,13 @@
           ]
         }
       },
-      "id": "af2680fd-f2ad-5586-8db6-5823a928d184",
+      "id": "139d0c55-1ad3-4040-89a3-c0e8d9e4e792",
       "name": "When called",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        16,
-        384
+        1696,
+        880
       ]
     },
     {
@@ -45,28 +51,28 @@
           "maxIterations": 15
         }
       },
-      "id": "bee7951e-d032-58ab-9176-688e2c5b764a",
+      "id": "0412cdc2-f56d-45c2-a32c-c9c48fd034a1",
       "name": "AtliQ Brain",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        320,
-        384
+        2176,
+        880
       ]
     },
     {
       "parameters": {
         "sessionIdType": "customKey",
-        "sessionKey": "={{ $('When called').item.json.session_id }}",
+        "sessionKey": "={{ $('When called').first().json.session_id || 'manual-' + $execution.id }}",
         "contextWindowLength": 6
       },
-      "id": "92089912-64a4-5b22-aa9b-632836c184bb",
+      "id": "92526702-2ac3-440f-83ac-bafa68fd6a85",
       "name": "Memory per Chat thread",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        368,
-        640
+        2184,
+        1112
       ]
     },
     {
@@ -74,9 +80,9 @@
         "description": "Searches AtliQ's company memory: policy documents, partner agreements, plans, decisions and Slack conversations from #sales, #marketing, #finance and #leadership. Use it for questions about what was agreed or decided, why something happened, who owns something, and company policies. Input: a short search query in plain English, for example \"Croma agreement July discount\". Results come with title, type (official or chat), date and link.",
         "workflowId": {
           "__rl": true,
-          "value": "atliqW2sSearch00",
+          "value": "yEqoZxDtC4TG8Rbc",
           "mode": "list",
-          "cachedResultUrl": "/workflow/atliqW2sSearch00",
+          "cachedResultUrl": "/workflow/yEqoZxDtC4TG8Rbc",
           "cachedResultName": "W2s Search memory with access check (sub-workflow)"
         },
         "workflowInputs": {
@@ -112,13 +118,13 @@
           "convertFieldsToString": true
         }
       },
-      "id": "95fe22c0-c4f0-5f3d-b2c0-dc769316d01c",
+      "id": "f2b538f9-ee70-4004-937a-cbee5ba8ebe6",
       "name": "search_company_memory",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        544,
-        640
+        2312,
+        1112
       ]
     },
     {
@@ -129,43 +135,18 @@
         "query": "={{ $fromAI('sql_query', 'One PostgreSQL SELECT statement on v_sales, sales_targets or marketing_campaigns', 'string') }}",
         "options": {}
       },
-      "id": "d18865f3-818c-5e9e-836b-56fb7ae1337b",
+      "id": "3a741279-667c-47c4-b33d-08fa7f521363",
       "name": "query_sales_database",
       "type": "n8n-nodes-base.postgresTool",
       "typeVersion": 2.8,
       "position": [
-        720,
-        640
+        2440,
+        1112
       ],
       "credentials": {
         "postgres": {
-          "id": "na1ds0FodTNO3cHs",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres brain_reader (read-only)"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "endpointUrl": "https://mcp.tavily.com/mcp/",
-        "authentication": "bearerAuth",
-        "include": "selected",
-        "includeTools": [
-          "tavily_search"
-        ],
-        "options": {}
-      },
-      "id": "9f49e9fb-e95b-5ef6-b861-8280dccd0902",
-      "name": "web_research",
-      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
-      "typeVersion": 1.4,
-      "position": [
-        896,
-        640
-      ],
-      "credentials": {
-        "httpBearerAuth": {
-          "id": "ZNLt8DNG0IvQXXRF",
-          "name": "Tavily API key (Bearer)"
         }
       }
     },
@@ -174,13 +155,13 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// n8n Code node · W3 Brain agent · \"Tidy answer\"\n// Mode: Run Once for Each Item\n// The system prompt tells the model to reply \"[NO_ANSWER] department=<dept>\"\n// when memory and data have nothing. We turn that into flags the callers use.\n// Slack bolds with *one* asterisk, so **text** from the model becomes *text*.\nconst raw = String($json.output || '').trim().replace(/\\*\\*(.+?)\\*\\*/g, '*$1*');\nconst m = raw.match(/\\[NO_ANSWER\\]\\s*department\\s*=\\s*([a-z]+)/i);\nreturn {\n  json: {\n    answer: m ? '' : raw,\n    no_answer: !!m,\n    department: m ? m[1].toLowerCase() : null,\n  },\n};"
       },
-      "id": "216d1626-5b22-5633-b0af-0ed9fee40d50",
+      "id": "c2b986bc-998e-4005-b1cb-90226734a955",
       "name": "Tidy answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        640,
-        384
+        2768,
+        880
       ]
     },
     {
@@ -190,13 +171,13 @@
         "width": 1064,
         "color": 5
       },
-      "id": "fc7103c1-6d23-50c1-b3c4-58d9f48bae25",
+      "id": "1b0438a4-0422-443b-b413-0992bedc6be2",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        320,
-        0
+        2000,
+        496
       ]
     },
     {
@@ -207,68 +188,58 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
       "typeVersion": 1,
       "position": [
-        224,
-        624
+        1928,
+        1112
       ],
-      "id": "a70f33ba-1cc9-4968-ae3a-7466557c2998",
-      "name": "Groq Chat Model1",
-      "credentials": {
-        "groqApi": {
-          "id": "sCwxYEDW15CQTLoO",
-          "name": "Groq (free option)"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "model": "openai/gpt-oss-120b",
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
-      "typeVersion": 1,
-      "position": [
-        1712,
-        672
-      ],
-      "id": "0b4bd145-9c6f-4f6b-9038-768246cd3ded",
+      "id": "761b3e35-3d98-434c-b655-cc8401611578",
       "name": "Groq Chat Model",
       "credentials": {
         "groqApi": {
-          "id": "sCwxYEDW15CQTLoO",
-          "name": "Groq (free option)"
+          "id": "REPLACE_WITH_GROQ_CREDENTIAL_ID",
+          "name": "Groq account"
         }
       }
     },
     {
       "parameters": {
-        "model": {
-          "__rl": true,
-          "mode": "list",
-          "value": "claude-sonnet-5",
-          "cachedResultName": "Claude Sonnet 5"
-        },
-        "options": {
-          "maxTokensToSample": 2048,
-          "temperature": 0.2
-        }
+        "model": "openrouter/free",
+        "options": {}
       },
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.6,
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
       "position": [
-        64,
-        608
+        2056,
+        1112
       ],
-      "id": "3ded0320-12d2-4ae3-a521-f1cddc91410e",
-      "name": "LLM Chat Model",
+      "id": "006deab1-fcfe-4cdb-b03b-26db5c0399b4",
+      "name": "OpenRouter Chat Model",
       "credentials": {
-        "anthropicApi": {
-          "id": "oTyECXpDWcxLAn6n",
-          "name": "LLM API"
+        "openRouterApi": {
+          "id": "REPLACE_WITH_OPENROUTER_CREDENTIAL_ID",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/mcp-registry.tavily",
+      "typeVersion": 1.1,
+      "position": [
+        2576,
+        1104
+      ],
+      "id": "8f64b7f7-fc7f-4812-9d71-9ea0c668b324",
+      "name": "Tavily MCP",
+      "credentials": {
+        "tavilyMcpOAuth2Api": {
+          "id": "REPLACE_WITH_TAVILY_CREDENTIAL_ID",
+          "name": "Tavily account"
         }
       }
     }
   ],
-  "pinData": {},
   "connections": {
     "When called": {
       "main": [
@@ -325,18 +296,18 @@
         ]
       ]
     },
-    "web_research": {
-      "ai_tool": [
+    "Groq Chat Model": {
+      "ai_languageModel": [
         [
           {
             "node": "AtliQ Brain",
-            "type": "ai_tool",
+            "type": "ai_languageModel",
             "index": 0
           }
         ]
       ]
     },
-    "Groq Chat Model1": {
+    "OpenRouter Chat Model": {
       "ai_languageModel": [
         [
           {
@@ -347,33 +318,60 @@
         ]
       ]
     },
-    "Groq Chat Model": {
-      "ai_languageModel": [
-        []
-      ]
-    },
-    "LLM Chat Model": {
-      "ai_languageModel": [
+    "Tavily MCP": {
+      "ai_tool": [
         [
           {
             "node": "AtliQ Brain",
-            "type": "ai_languageModel",
+            "type": "ai_tool",
             "index": 0
           }
         ]
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "errorWorkflow": "3a0GzscWphrHWB1P",
+    "availableInMCP": true
   },
-  "versionId": "3ad1388d-eb35-4d74-b4cf-9b700dfa9561",
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
   "nodeGroups": [],
-  "id": "atliqW3BrainAgnt",
-  "tags": []
+  "pinData": {},
+  "versionId": "2bc38133-7d6c-4759-96f0-00a31f42695a",
+  "activeVersionId": null,
+  "versionCounter": 39,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:37:12.388Z",
+      "createdAt": "2026-12-21T20:37:12.388Z",
+      "role": "workflow:owner",
+      "workflowId": "WUv2RTLGbx0WJ1Hk",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
 }

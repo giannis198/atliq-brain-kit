@@ -1,5 +1,11 @@
 {
+  "updatedAt": "2026-12-27T18:51:49.331Z",
+  "createdAt": "2026-12-21T20:40:18.756Z",
+  "id": "SyvnwpHYjriTEUSf",
   "name": "W6b Health: nightly accuracy check",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {
@@ -11,24 +17,24 @@
           ]
         }
       },
-      "id": "ef9d41ad-bd75-4cd1-9227-b1c229d42a65",
+      "id": "1d65f914-b18c-4aa9-822d-a35690d9209f",
       "name": "Every night 2 am",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         48,
-        224
+        32
       ]
     },
     {
       "parameters": {},
-      "id": "6c508d51-2bd6-46a7-9e19-2dbba9841f11",
+      "id": "71387d7d-4707-4bea-a929-f31915c293da",
       "name": "Run now",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
         48,
-        432
+        224
       ]
     },
     {
@@ -39,18 +45,18 @@
           "queryBatching": "independently"
         }
       },
-      "id": "5cc3e08d-5e4a-49b9-b7fb-2213d755045e",
+      "id": "92eca238-cfdd-4f02-ae8c-9999e324e618",
       "name": "Load golden questions",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        288,
-        320
+        336,
+        448
       ],
       "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
@@ -59,9 +65,9 @@
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "atliqW3BrainAgnt",
+          "value": "WUv2RTLGbx0WJ1Hk",
           "mode": "list",
-          "cachedResultUrl": "/workflow/atliqW3BrainAgnt",
+          "cachedResultUrl": "/workflow/WUv2RTLGbx0WJ1Hk",
           "cachedResultName": "W3 Brain agent (sub-workflow)"
         },
         "workflowInputs": {
@@ -144,26 +150,26 @@
           "waitForSubWorkflow": true
         }
       },
-      "id": "704a20ca-906a-402b-8c90-6e196d17e1ba",
+      "id": "b1c24490-7c1f-4907-a3f1-c5d956163581",
       "name": "Ask the brain each question",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        752,
-        480
+        784,
+        448
       ]
     },
     {
       "parameters": {
         "jsCode": "// n8n Code node · W6b Nightly accuracy check · \"Grade answers\"\n// Mode: Run Once for All Items\n// Input: one agent answer per golden question (same order as the questions).\n// Change vs Hem's kit: some models write special spaces and dashes (\"8 %\",\n// \"front‑shelf\"). We turn them into normal ones before matching.\nconst qs = $('Load golden questions').all();\nconst plain = s => String(s || '')\n  .replace(/[\\u00a0\\u2000-\\u200b\\u202f\\u205f]/g, ' ')\n  .replace(/[\\u2010-\\u2015\\u2212]/g, '-')\n  .replace(/[*_`]/g, '');\nreturn $input.all().map((it, i) => {\n  const q = qs[i].json;\n  const ans = String(it.json.answer || '');\n  const check = plain(ans);\n  const missing = (q.must_match || []).filter(rx => !new RegExp(rx, 'i').test(check));\n  const leaked = (q.must_not || []).filter(rx => new RegExp(rx, 'i').test(check));\n  return { json: { question_id: q.id, question: q.question, answer: ans,\n    passed: missing.length === 0 && leaked.length === 0,\n    missing: [...missing, ...leaked.map(x => 'MUST NOT: ' + x)] } };\n});\n"
       },
-      "id": "0fb2e27c-4c5a-4e5c-8119-8ed945b8d7cd",
+      "id": "102c5613-99db-4410-85a3-e27cfb4ba535",
       "name": "Grade answers",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
-        320
+        784,
+        256
       ]
     },
     {
@@ -175,17 +181,17 @@
           "queryReplacement": "={{ [ $json.question_id, $json.answer, $json.passed, '{' + ($json.missing || []).map(m => '\"' + m.replace(/\"/g, '') + '\"').join(',') + '}' ] }}"
         }
       },
-      "id": "e68d9d0a-ae9c-4736-8bdb-22f6c66f5a8d",
+      "id": "4c439811-0c21-4c1a-84b0-28efd217b536",
       "name": "Save results",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        1440,
-        320
+        1008,
+        256
       ],
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
@@ -194,13 +200,13 @@
       "parameters": {
         "jsCode": "const r = $('Grade answers').all().map(i => i.json);\nconst passed = r.filter(x => x.passed).length;\nconst failed = r.filter(x => !x.passed).map(x => `- ${x.question} (missing: ${x.missing.join(', ')})`);\nreturn [{ json: { passed, total: r.length, ok: passed >= r.length - 2,\n  text: `:bar_chart: Nightly accuracy: *${passed}/${r.length}*` + (failed.length ? `\\nFailed:\\n${failed.join('\\n')}` : '') } }];"
       },
-      "id": "6f39b0c2-8a52-49da-a4f2-095def0fda0f",
+      "id": "1b8fb443-f8fe-45a8-869b-0f1bec077f5a",
       "name": "Score",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        320
+        1232,
+        256
       ],
       "executeOnce": true
     },
@@ -229,13 +235,13 @@
         },
         "options": {}
       },
-      "id": "220c1ae8-b015-41eb-a3bd-76442b76c65a",
+      "id": "986f09f8-10d9-49fa-93d5-236d901d498b",
       "name": "Accuracy dropped?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1920,
-        320
+        1456,
+        256
       ]
     },
     {
@@ -246,40 +252,36 @@
           "queryBatching": "independently"
         }
       },
-      "id": "db108e27-b81c-4d79-929d-4b13177aad63",
+      "id": "73acf2cb-1cc4-4498-8362-405741261396",
       "name": "Config",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        2160,
-        240
+        1680,
+        256
       ],
       "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
     },
     {
       "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('Config').first().json.alerts_channel_id }}"
-        },
-        "text": "=:warning: {{ $('Score').first().json.text }}",
+        "channelId": "={{ $('Config').first().json.alerts_channel_id }}",
+        "message": "=:warning: {{ $('Score').first().json.text }}",
+        "attachments": [],
         "otherOptions": {}
       },
-      "id": "e01e6539-e648-4d0b-af3a-0a5c7d242fda",
+      "id": "785a3bcb-e98a-4b4c-9527-bf56811c1289",
       "name": "Alert #brain-alerts",
       "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
+      "typeVersion": 1,
       "position": [
-        2400,
-        240
+        1904,
+        256
       ],
       "webhookId": "140b3d82-90db-40d9-9b0d-aff9ab8e015c",
       "credentials": {
@@ -296,13 +298,13 @@
         "width": 520,
         "color": 5
       },
-      "id": "e2a0320e-e622-4d79-a479-c4b571414d5e",
+      "id": "b158f473-28dc-4764-be91-865805ad206d",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        0,
-        0
+        224,
+        -192
       ]
     },
     {
@@ -313,10 +315,10 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        528,
-        320
+        560,
+        448
       ],
-      "id": "d2cb1f99-9236-4ed0-b9d4-cb8f79d2b990"
+      "id": "07a4c271-4ab1-42c1-b35d-df5ee7eef877"
     },
     {
       "parameters": {
@@ -326,14 +328,13 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        960,
-        480
+        1008,
+        528
       ],
-      "id": "1f112660-cf03-4f5f-81bb-d195a73f163d",
+      "id": "1105659d-17b8-40d4-a60e-a8e1414d257e",
       "webhookId": "6b0c0a11-1111-4c4c-9a9a-6b6b6b6b6b6b"
     }
   ],
-  "pinData": {},
   "connections": {
     "Load golden questions": {
       "main": [
@@ -420,18 +421,8 @@
             "type": "main",
             "index": 0
           }
-        ]
-      ]
-    },
-    "Config": {
-      "main": [
-        [
-          {
-            "node": "Alert #brain-alerts",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        ],
+        []
       ]
     },
     "Loop questions": {
@@ -462,18 +453,78 @@
           }
         ]
       ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Alert #brain-alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "errorWorkflow": "3a0GzscWphrHWB1P",
+    "availableInMCP": true
   },
-  "versionId": "16844626-c81c-45f1-9afc-1dabe914931d",
-  "nodeGroups": [],
-  "id": "atliqW6bNightlyQ",
-  "tags": []
+  "staticData": null,
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "nodeGroups": [
+    {
+      "id": "71b497ee-abea-494c-94e1-2cc7884c205c",
+      "name": "Run golden questions and alert on drop",
+      "nodeIds": [
+        "92eca238-cfdd-4f02-ae8c-9999e324e618",
+        "07a4c271-4ab1-42c1-b35d-df5ee7eef877",
+        "b1c24490-7c1f-4907-a3f1-c5d956163581",
+        "1105659d-17b8-40d4-a60e-a8e1414d257e",
+        "102c5613-99db-4410-85a3-e27cfb4ba535",
+        "4c439811-0c21-4c1a-84b0-28efd217b536",
+        "1b8fb443-f8fe-45a8-869b-0f1bec077f5a",
+        "986f09f8-10d9-49fa-93d5-236d901d498b",
+        "73acf2cb-1cc4-4498-8362-405741261396",
+        "785a3bcb-e98a-4b4c-9527-bf56811c1289"
+      ],
+      "description": "Loop the eval set through the brain, score, alert if more than 2 fail"
+    }
+  ],
+  "pinData": {},
+  "versionId": "49652198-f18c-44d8-9726-bbc6d82b2a92",
+  "activeVersionId": null,
+  "versionCounter": 13,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:40:18.758Z",
+      "createdAt": "2026-12-21T20:40:18.758Z",
+      "role": "workflow:owner",
+      "workflowId": "SyvnwpHYjriTEUSf",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
 }

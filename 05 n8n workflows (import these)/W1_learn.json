@@ -1,6 +1,28 @@
 {
+  "updatedAt": "2026-12-27T14:33:47.967Z",
+  "createdAt": "2026-12-21T20:38:44.108Z",
+  "id": "1Qf8i9tD48TGUCz2",
   "name": "W1 Learn: Drive + Chat into memory",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Build 2. Learn\nEvery hour: only what changed.\n- **Drive:** changed docs, exported as text, cleaned, personal data masked, tagged with department, readers, date.\n- **Slack:** threads with new activity, grouped into conversations.\n- **Forget:** docs deleted from Drive are removed from memory.\n\nFile names start with the department: `finance__...` decides who can read it.",
+        "height": 260,
+        "width": 560,
+        "color": 5
+      },
+      "id": "fd084511-251f-4f32-8fa4-d62a19646d70",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5552,
+        560
+      ]
+    },
     {
       "parameters": {
         "rule": {
@@ -11,13 +33,13 @@
           ]
         }
       },
-      "id": "3e4c3c97-85b0-55b7-87e7-b90246e0c4ae",
+      "id": "fd781edd-266e-4fe9-bd2a-7872d70128c5",
       "name": "Every hour",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        0,
-        208
+        5728,
+        896
       ]
     },
     {
@@ -28,18 +50,18 @@
           "queryBatching": "independently"
         }
       },
-      "id": "1e0765ca-13ac-5d2f-bb7a-242559c76438",
+      "id": "264f275e-2c77-43da-a850-f5568fe3ec01",
       "name": "Read last sync (Drive)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        464,
-        160
+        6176,
+        960
       ],
       "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
@@ -57,17 +79,17 @@
           ]
         }
       },
-      "id": "00110953-8cfd-5215-8174-fc3d92ef2f42",
+      "id": "c1187134-75db-4107-a3cb-e5bad36d14b3",
       "name": "Find changed Drive files",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        704,
-        160
+        6400,
+        960
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "dbEsaRqwxDTWuruh",
+          "id": "REPLACE_WITH_GOOGLE_DRIVE_CREDENTIAL_ID",
           "name": "Google Drive (AtliQ)"
         }
       }
@@ -88,17 +110,17 @@
           }
         }
       },
-      "id": "7ae34c2c-8652-5f43-872d-0a3d2a8680df",
+      "id": "952431cb-c369-4120-8a74-aeabf911b501",
       "name": "Download as text",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        944,
-        160
+        6624,
+        960
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "dbEsaRqwxDTWuruh",
+          "id": "REPLACE_WITH_GOOGLE_DRIVE_CREDENTIAL_ID",
           "name": "Google Drive (AtliQ)"
         }
       }
@@ -108,13 +130,13 @@
         "operation": "text",
         "options": {}
       },
-      "id": "642fe349-aff1-5186-9df0-ad250b707205",
+      "id": "fdebce8b-9195-4526-953f-fbf0bf976a4d",
       "name": "Read text",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        1184,
-        160
+        6848,
+        960
       ]
     },
     {
@@ -122,38 +144,43 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// n8n Code node · W1 Learn · \"Clean, mask, tag (Drive)\"\n// Mode: Run Once for Each Item\n// Input: one extracted Google Doc (text in $json.data). File details come\n// from the \"Find changed Drive files\" node via paired items.\n// Output: { text, metadata } ready for the \"Store in memory\" sub-workflow.\n// Change vs Hem's kit: the date comes from the doc header (\"Date:\", \"Approved:\",\n// \"Effective\", \"Last updated:\"), not from Drive. Drive's date is the upload day.\n\n// Who can read what. Change here, and the same table in the Slack code node.\nconst READERS = {\n  product: 'all', company: 'all', hr: 'all', sales: 'all',\n  marketing: 'marketing,sales,leadership',\n  finance: 'finance,leadership',\n  leadership: 'leadership',\n};\n\nfunction maskPII(t) {\n  return String(t || '')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[EMAIL]')\n    .replace(/(?:\\+?91[\\s-]?)?\\b[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[PHONE]');\n}\n\n// Story date written at the top of the doc, for example \"Approved: 1 July 2026\".\nfunction headerDate(text) {\n  const head = String(text || '').slice(0, 600);\n  const m = head.match(/(?:Date|Approved|Effective|Last updated)\\s*:?\\s*((?:\\d{1,2}\\s+)?[A-Z][a-z]+\\s+\\d{4})/);\n  if (!m) return null;\n  const d = new Date(m[1].split(/\\s+/).length === 2 ? '1 ' + m[1] : m[1]);\n  return isNaN(d) ? null : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);\n}\n\nconst file = $('Find changed Drive files').item.json;\nconst name = file.name || 'Untitled';\n// File names start with the department: \"finance__Croma_Margin_Review.md\"\nconst dept = (name.includes('__') ? name.split('__')[0] : 'company').toLowerCase();\nconst title = name.replace(/^[^_]+__/, '').replace(/\\.(md|txt|docx|rtf)$/i, '').replace(/_/g, ' ');\n\nreturn {\n  json: {\n    text: maskPII($json.data).trim(),\n    metadata: {\n      source: 'drive',\n      source_id: file.id,\n      title,\n      url: file.webViewLink || '',\n      department: dept,\n      readers: READERS[dept] || 'leadership',   // unknown department: safest choice\n      doc_type: 'official',\n      updated_at: headerDate($json.data) || (file.modifiedTime || new Date().toISOString()).slice(0, 10),\n    },\n  },\n};\n"
       },
-      "id": "f156de88-670f-5703-92a9-bf4afbe5354d",
+      "id": "2c6f6652-90c6-4a66-89ad-ace8ce91b8b1",
       "name": "Clean, mask, tag (Drive)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1424,
-        160
+        7072,
+        960
       ]
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
+          "value": "DBkhqsVX0aD9h7eo",
           "mode": "list",
-          "value": "atliqW1sStoreMem",
+          "cachedResultUrl": "/workflow/DBkhqsVX0aD9h7eo",
           "cachedResultName": "W1s Store in memory (sub-workflow)"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
-          "value": {}
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
         },
         "options": {
           "waitForSubWorkflow": true
         }
       },
-      "id": "52bdb6f6-288d-5732-8efa-dae95a456659",
+      "id": "c49b19fc-fd8d-4813-940c-ff5e48e0c596",
       "name": "Store in memory (Drive)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1664,
-        160
+        7296,
+        960
       ]
     },
     {
@@ -164,18 +191,18 @@
           "queryBatching": "independently"
         }
       },
-      "id": "94f6dd3f-6f2a-542f-b665-abb7b6a233b2",
+      "id": "ad51d27a-4790-4287-899b-d8a4ad7d378b",
       "name": "Mark Drive synced",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        1904,
-        160
+        7520,
+        960
       ],
       "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
@@ -194,18 +221,18 @@
           ]
         }
       },
-      "id": "9142f387-9d11-50ce-a252-6abcf14f738d",
+      "id": "36904b01-9e6a-44c9-9090-1db47575d989",
       "name": "List all Drive files",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        480,
-        -80
+        6176,
+        768
       ],
       "executeOnce": true,
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "dbEsaRqwxDTWuruh",
+          "id": "REPLACE_WITH_GOOGLE_DRIVE_CREDENTIAL_ID",
           "name": "Google Drive (AtliQ)"
         }
       }
@@ -214,13 +241,13 @@
       "parameters": {
         "jsCode": "const ids = $input.all().map(i => i.json.id).filter(Boolean);\n// Safety: if Drive returned nothing, do not wipe memory.\nif (!ids.length) return [];\nreturn [{ json: { ids } }];"
       },
-      "id": "1f8467c1-804f-5479-a7f6-620641165444",
+      "id": "750e7253-29da-4496-a4d7-9f6a7232c46b",
       "name": "Collect file ids",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        944,
-        -80
+        6400,
+        768
       ]
     },
     {
@@ -232,46 +259,30 @@
           "queryReplacement": "={{ [ JSON.stringify($json.ids)]}}"
         }
       },
-      "id": "c464aa07-4460-57e9-ab42-3679e372efb5",
+      "id": "ffadab0f-0044-44ca-8a5d-395f34b1d6fe",
       "name": "Forget deleted docs",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        1184,
-        -80
+        6624,
+        768
       ],
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
     },
     {
-      "parameters": {
-        "content": "## Build 2. Learn\nEvery hour: only what changed.\n- **Drive:** changed docs, exported as text, cleaned, personal data masked, tagged with department, readers, date.\n- **Slack:** threads with new activity, grouped into conversations.\n- **Forget:** docs deleted from Drive are removed from memory.\n\nFile names start with the department: `finance__...` decides who can read it.",
-        "height": 260,
-        "width": 560,
-        "color": 5
-      },
-      "id": "a3346c84-23b4-5d50-9ce0-43bc29db4b2d",
-      "name": "Note 1",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -48,
-        -368
-      ]
-    },
-    {
       "parameters": {},
-      "id": "dec0c883-69fd-572c-b257-46784fdf5832",
+      "id": "a998faaa-9aea-400d-be97-901c26856930",
       "name": "Run now (manual)",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        0,
-        400
+        5728,
+        1152
       ]
     },
     {
@@ -282,18 +293,18 @@
           "queryBatching": "independently"
         }
       },
-      "id": "7a7a8757-4634-59f2-98b9-5592bbb82d91",
+      "id": "1d998f35-3f35-4781-a93f-48390b030045",
       "name": "Config(address-keeper)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        224,
-        304
+        5952,
+        960
       ],
       "executeOnce": true,
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
@@ -302,13 +313,13 @@
       "parameters": {
         "jsCode": "// Output one item per channel from brain_config\nreturn (($('Config(address-keeper)').first().json.channels) || []).map(c => ({ json: { channel_id: c.channel_id, channel_name: c.channel_name } }));"
       },
-      "id": "chat-01-channels",
+      "id": "d98e3032-c043-4d59-8727-17999fba363c",
       "name": "Chat channels",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        512,
-        1088
+        6176,
+        1152
       ]
     },
     {
@@ -320,13 +331,13 @@
           "queryReplacement": "={{ [ $json.channel_id, $json.channel_name ] }}"
         }
       },
-      "id": "chat-02-lastsync",
+      "id": "5e364f4b-e192-4847-890c-fd7cfed485c5",
       "name": "Read last sync (Chat)",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        752,
-        1088
+        6400,
+        1152
       ],
       "credentials": {
         "postgres": {
@@ -338,21 +349,20 @@
     {
       "parameters": {
         "url": "=http://mattermost:8065/api/v4/channels/{{ $json.channel_id }}/posts?per_page=200",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "method": "GET",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "mattermostApi",
         "options": {}
       },
-      "id": "chat-03-history",
+      "id": "6a398655-9831-4ab1-9429-a951a6b01fd5",
       "name": "Read channel history",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        992,
-        1088
+        6624,
+        1152
       ],
       "credentials": {
-        "httpHeaderAuth": {
+        "mattermostApi": {
           "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
           "name": "Mattermost"
         }
@@ -362,21 +372,20 @@
       "parameters": {
         "jsCode": "// Mattermost returns {order: [ids], posts: {id: post}}\n// Filter to root-level posts (no root_id) created/updated since last sync\nconst out = [];\n$input.all().forEach((item, i) => {\n  const ch = $('Read last sync (Chat)').itemMatching(i).json;\n  const since = new Date(ch.last_synced_at || '2000-01-01').getTime();\n  const posts = item.json.posts || {};\n  const order = item.json.order || Object.keys(posts);\n  for (const pid of order) {\n    const m = posts[pid];\n    if (!m || m.delete_at) continue;\n    if (m.root_id) continue; // skip replies, we process threads separately\n    if (m.type && m.type !== '') continue; // skip system messages\n    const lastActivity = Math.max(Number(m.create_at || 0), Number(m.update_at || 0));\n    if (lastActivity <= since) continue;\n    out.push({ json: { channel_id: ch.channel_id, channel_name: ch.channel_name, post_id: m.id } });\n  }\n});\nreturn out;"
       },
-      "id": "chat-04-pick",
+      "id": "8b7c1d33-29c8-4ae9-9ec9-e58e09bdf6d4",
       "name": "Pick threads to read",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1232,
-        1088
+        6848,
+        1152
       ]
     },
     {
       "parameters": {
         "url": "=http://mattermost:8065/api/v4/posts/{{ $json.post_id }}/thread",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "method": "GET",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "mattermostApi",
         "options": {
           "batching": {
             "batch": {
@@ -386,16 +395,16 @@
           }
         }
       },
-      "id": "chat-05-thread",
+      "id": "5e1d2471-490e-435e-bff5-8c18b9e6628e",
       "name": "Read thread",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1472,
-        1088
+        7072,
+        1152
       ],
       "credentials": {
-        "httpHeaderAuth": {
+        "mattermostApi": {
           "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
           "name": "Mattermost"
         }
@@ -405,13 +414,13 @@
       "parameters": {
         "jsCode": "// Group Mattermost thread posts into conversations, mask PII, tag metadata\nconst cfg = $('Config(address-keeper)').first().json;\nconst READERS = {\n  sales: 'all', product: 'all', hr: 'all', company: 'all',\n  marketing: 'marketing,sales,leadership',\n  finance: 'finance,leadership',\n  leadership: 'leadership',\n};\nfunction maskPII(t) {\n  return String(t || '')\n    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[EMAIL]')\n    .replace(/(?:\\+?91[\\s-]?)?\\b[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[PHONE]');\n}\nfunction storyDate(m) {\n  const props = m.props || {};\n  if (props.event_type === 'atliq_seed' && props.original_date) return props.original_date;\n  return new Date(Number(m.create_at)).toISOString().slice(0, 10);\n}\nfunction keep(m) {\n  if (m.delete_at) return false;\n  if (m.type && m.type !== '') return false;\n  const props = m.props || {};\n  const seeded = props.event_type === 'atliq_seed';\n  if (m.user_id === cfg.brain_bot_user_id && !seeded) return false;\n  return true;\n}\nconst fmtDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });\n\nconst convos = [];\n$input.all().forEach((item, i) => {\n  const src = $('Pick threads to read').itemMatching(i).json;\n  const posts = item.json.posts || {};\n  const order = item.json.order || Object.keys(posts);\n  const msgs = order.map(pid => posts[pid]).filter(m => m && keep(m));\n  if (!msgs.length) return;\n  convos.push({ src, msgs, key: `${src.channel_id}:${src.post_id}` });\n});\n\nreturn convos.map(c => {\n  const dept = (c.src.channel_name || '').toLowerCase();\n  const first = storyDate(c.msgs[0]);\n  const last = storyDate(c.msgs[c.msgs.length - 1]);\n  const title = `#${c.src.channel_name} ${c.msgs.length > 1 ? 'thread' : 'message'}, ${fmtDate(first)}`;\n  const body = c.msgs.map(m => `${m.user_id}: ${m.message}`).join('\\n');\n  const url = cfg.slack_workspace_url ? `${cfg.slack_workspace_url}/pl/${c.msgs[0].id}` : '';\n  return {\n    json: {\n      text: maskPII(`${title}\\n${body}`),\n      metadata: {\n        source: 'slack', source_id: c.key, title, url,\n        department: dept, readers: READERS[dept] || 'leadership',\n        doc_type: 'chat', updated_at: last,\n      },\n    },\n  };\n});"
       },
-      "id": "chat-06-group",
+      "id": "bbdd62eb-566c-411a-84c8-7685f27eaab1",
       "name": "Group into conversations, mask, tag (Chat)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1712,
-        1088
+        7296,
+        1152
       ]
     },
     {
@@ -419,7 +428,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "atliqW1sStoreMem",
+          "value": "DBkhqsVX0aD9h7eo",
           "cachedResultName": "W1s Store in memory (sub-workflow)"
         },
         "workflowInputs": {
@@ -430,13 +439,13 @@
           "waitForSubWorkflow": true
         }
       },
-      "id": "chat-07-store",
+      "id": "09e1dcc2-c0e7-4e5b-bbe5-815bc77b6fbf",
       "name": "Store in memory (Chat)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1952,
-        1088
+        7520,
+        1152
       ]
     },
     {
@@ -447,13 +456,13 @@
           "queryBatching": "independently"
         }
       },
-      "id": "chat-08-marksynced",
-      "name": "Mark Chat synced",
+      "id": "1b1c7caf-c716-4b72-b709-ef4d143aa75c",
+      "name": "Mark Chat synced1",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        2192,
-        1088
+        7744,
+        1152
       ],
       "executeOnce": true,
       "credentials": {
@@ -464,7 +473,6 @@
       }
     }
   ],
-  "pinData": {},
   "connections": {
     "Read last sync (Drive)": {
       "main": [
@@ -672,7 +680,7 @@
       "main": [
         [
           {
-            "node": "Mark Chat synced",
+            "node": "Mark Chat synced1",
             "type": "main",
             "index": 0
           }
@@ -680,16 +688,55 @@
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "errorWorkflow": "3a0GzscWphrHWB1P",
+    "availableInMCP": true
   },
-  "versionId": "90654f1e-37e6-42ab-868d-6fab1c82501c",
+  "staticData": {
+    "node:Every hour": {
+      "recurrenceRules": [
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null
+      ]
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
   "nodeGroups": [],
-  "id": "atliqW1Learn0000",
-  "tags": []
+  "pinData": {},
+  "versionId": "f61908e8-a39d-40dc-9e91-87683b68db15",
+  "activeVersionId": "f61908e8-a39d-40dc-9e91-87683b68db15",
+  "versionCounter": 82,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:38:44.110Z",
+      "createdAt": "2026-12-21T20:38:44.110Z",
+      "role": "workflow:owner",
+      "workflowId": "1Qf8i9tD48TGUCz2",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version f61908e8",
+    "description": ""
+  }
 }

@@ -1,35 +1,41 @@
 {
+  "updatedAt": "2026-12-27T15:59:15.736Z",
+  "createdAt": "2026-12-26T09:25:31.082Z",
+  "id": "jkhP4vtw8MKsrxzG",
   "name": "W2 Answer: @AtliQ Brain in Chat",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {
         "httpMethod": "POST",
         "path": "mattermost-trigger",
-        "responseMode": "responseNode",
+        "responseMode": "onReceived",
         "options": {}
       },
-      "id": "8f2eb2b0-ef1a-582a-828a-9db0978230b9",
+      "id": "5df71f05-a19d-4a11-a845-ab163eefc4ae",
       "name": "When someone mentions @AtliQ Brain",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
       "position": [
-        0,
-        304
+        48,
+        224
       ],
       "webhookId": "ad98d10a-7d95-453c-bbab-2a39ece9614f"
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const e = $json.event || $json;\nconst text = String(e.text || '').replace(/<@[A-Z0-9]+>/g, '').trim();\nconst teach = /^remember\\b[\\s,:]*/i.test(text);\nreturn { json: {\n  question: text,\n  is_teach: teach,\n  fact: teach ? text.replace(/^remember\\b[\\s,:]*/i, '') : '',\n  user: e.user, channel: e.channel,\n  thread_ts: e.thread_ts || e.ts,\n} };"
+        "jsCode": "const e = $json.body || $json.event || $json;\nconst text = String(e.text || '').replace(/<@[A-Za-z0-9]+>/g, '').replace(/^@[A-Za-z0-9._-]+\\s*/, '').trim();\nconst teach = /^remember\\b[\\s,:]*/i.test(text);\nreturn { json: {\n  question: text,\n  is_teach: teach,\n  fact: teach ? text.replace(/^remember\\b[\\s,:]*/i, '') : '',\n  user: e.user_id || e.user,\n  channel: e.channel_id || e.channel,\n  thread_ts: e.root_id || e.post_id || e.thread_ts || e.ts,\n} };"
       },
-      "id": "2ba4219a-5a09-5904-90b8-e5f827bdf458",
+      "id": "95eb623e-0cdc-4305-8394-94bf9be1564e",
       "name": "Read the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        304
+        272,
+        224
       ]
     },
     {
@@ -41,18 +47,18 @@
           "queryReplacement": "={{ [ $json.user ] }}"
         }
       },
-      "id": "ede2af7e-ded6-5cd4-af23-b778727cff7d",
+      "id": "22e8dfa4-40f6-4bcc-9b76-fd1024f8404d",
       "name": "Who is asking?",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        480,
-        304
+        496,
+        224
       ],
       "alwaysOutputData": true,
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
@@ -62,13 +68,13 @@
         "mode": "runOnceForEachItem",
         "jsCode": "// Unknown Slack users get the lowest access level.\nconst msg = $('Read the message').item.json;\nreturn { json: { ...msg,\n  role: $json.role || 'intern',\n  asker_name: $json.name || 'a colleague',\n  asker_title: $json.title || 'unknown role',\n  asker_soul: $json.soul || '',\n} };"
       },
-      "id": "3cbc5b20-0bbd-567b-bb9c-13937b189c8a",
+      "id": "2cb86d44-d065-4025-8397-b36d04d20eb2",
       "name": "Set role",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         720,
-        304
+        224
       ]
     },
     {
@@ -77,7 +83,7 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose",
+            "typeValidation": "strict",
             "version": 2
           },
           "conditions": [
@@ -96,13 +102,13 @@
         },
         "options": {}
       },
-      "id": "094a408c-908b-524c-b726-2a699f11d384",
+      "id": "ca33e389-5b82-41a4-bf53-9376cf7e3d14",
       "name": "Teach or ask?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        304
+        944,
+        224
       ]
     },
     {
@@ -110,7 +116,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "atliqW4bTeach000",
+          "value": "4YeKmH9uGKwwTPTZ",
           "cachedResultName": "W4b Improve: teach with approval (sub-workflow)"
         },
         "workflowInputs": {
@@ -182,13 +188,13 @@
           "waitForSubWorkflow": false
         }
       },
-      "id": "26204201-8bde-5478-8a35-a7a6c1c2fe67",
+      "id": "95af4aa1-053f-4f06-af02-392b4f96e5c0",
       "name": "Teach (asks the owner first)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1200,
-        160
+        1168,
+        128
       ]
     },
     {
@@ -196,7 +202,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "atliqW3BrainAgnt",
+          "value": "WUv2RTLGbx0WJ1Hk",
           "cachedResultName": "W3 Brain agent (sub-workflow)"
         },
         "workflowInputs": {
@@ -279,13 +285,13 @@
           "waitForSubWorkflow": true
         }
       },
-      "id": "80078bbf-d50b-5aae-a088-c5e2a822339b",
+      "id": "a353b46f-30c1-4bd3-9450-425effeda546",
       "name": "Ask the brain",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1200,
-        432
+        1168,
+        320
       ]
     },
     {
@@ -313,13 +319,13 @@
         },
         "options": {}
       },
-      "id": "18460e16-8973-5dbb-85c8-03bc011357d7",
+      "id": "98b5be03-dba4-4681-a530-1b0df581da01",
       "name": "Brain doesn't know?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1440,
-        432
+        1392,
+        320
       ]
     },
     {
@@ -327,7 +333,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "atliqW4aAskOwner",
+          "value": "4b4Y0zHIccp1jOKr",
           "cachedResultName": "W4a Improve: ask the owner (sub-workflow)"
         },
         "workflowInputs": {
@@ -399,47 +405,14 @@
           "waitForSubWorkflow": false
         }
       },
-      "id": "e725a345-f283-5956-a875-715982462825",
+      "id": "b76a56dc-6ead-4f0b-8ea8-ba15de029aca",
       "name": "Ask the owner",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        304
+        1616,
+        320
       ]
-    },
-    {
-      "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('Set role').item.json.channel }}"
-        },
-        "text": "={{ $json.answer }}",
-        "otherOptions": {
-          "post_id": {
-            "replyValues": {
-              "thread_ts": "={{ $('Set role').item.json.thread_ts }}"
-            }
-          }
-        }
-      },
-      "id": "7730661f-75bd-5304-90a2-0c8c1677fccb",
-      "name": "Reply in thread",
-      "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
-      "position": [
-        1680,
-        544
-      ],
-      "webhookId": "7bc021aa-1a91-48d0-be1c-37203dde16bd",
-      "credentials": {
-        "mattermostApi": {
-          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
-          "name": "Mattermost"
-        }
-      }
     },
     {
       "parameters": {
@@ -448,17 +421,40 @@
         "width": 520,
         "color": 5
       },
-      "id": "6459cef2-56d5-5bd0-bbf5-eb1c263fbf59",
+      "id": "8cebb0fe-a1e0-4561-8185-0b61a63bbb0c",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -48,
-        32
+        0,
+        0
       ]
+    },
+    {
+      "id": "f7cc4d6c-4711-4591-92dd-d6962ad8c115",
+      "name": "Reply in thread",
+      "type": "n8n-nodes-base.mattermost",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        512
+      ],
+      "parameters": {
+        "channelId": "={{ $('Set role').item.json.channel }}",
+        "message": "={{ $json.answer }}",
+        "attachments": [],
+        "otherOptions": {
+          "root_id": "={{ $('Set role').item.json.thread_ts }}"
+        }
+      },
+      "credentials": {
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
+        }
+      }
     }
   ],
-  "pinData": {},
   "connections": {
     "When someone mentions @AtliQ Brain": {
       "main": [
@@ -552,16 +548,59 @@
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "availableInMCP": true
   },
-  "versionId": "7771146d-d92b-452b-88fa-c5469c86abf7",
-  "nodeGroups": [],
-  "id": "atliqW2AnswerSlk",
-  "tags": []
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "nodeGroups": [
+    {
+      "id": "fcb4b9ec-a2ce-441c-9909-0d0e2b0a2d8a",
+      "name": "Parse and identify the asker",
+      "nodeIds": [
+        "95eb623e-0cdc-4305-8394-94bf9be1564e",
+        "22e8dfa4-40f6-4bcc-9b76-fd1024f8404d",
+        "2cb86d44-d065-4025-8397-b36d04d20eb2",
+        "ca33e389-5b82-41a4-bf53-9376cf7e3d14"
+      ],
+      "description": "Webhook payload to role-resolved asker"
+    }
+  ],
+  "pinData": {},
+  "versionId": "3447184a-e166-4db2-9dcc-74ad038e93eb",
+  "activeVersionId": null,
+  "versionCounter": 10,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-26T09:25:31.086Z",
+      "createdAt": "2026-12-26T09:25:31.086Z",
+      "role": "workflow:owner",
+      "workflowId": "jkhP4vtw8MKsrxzG",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Apply W2 param fixes correctly after nesting bug",
+    "description": "The previous setNodeParameter calls nested their values under parameters.parameters, so the Slack-era jsCode, the three dead atliq* sub-workflow ids, and responseNode were all still in place. Reapplied every W2 parameter fix with updateNodeParameters replace: Mattermost payload parsing in Read the message, real workflow ids on the three Execute Sub-workflow nodes."
+  }
 }

@@ -7,12 +7,29 @@ Company second brain: n8n + local Postgres (pgvector) + Mattermost + generic LLM
 ```
 Internet → Cloudflare Tunnel → Caddy → Mattermost (public chat app)
                                         │
-                                        │ outgoing webhook
-                                        ▼
-                                  n8n (internal :5678)
+            ┌───────────────────────────┴────────────────────────────┐
+            │ outgoing webhook #1                outgoing webhook #2  │
+            │ trigger "@atliq-brain" (#sales)    catch-all words      │
+            │ → webhook/mattermost-trigger       (#brain-alerts)      │
+            │                                   → webhook/approval-intake
+            ▼                                                   ▼
+     W2 answer / teach                                  W8 approval intake
+     ├─ question → W3 brain agent → threaded reply      ├─ Parse reply
+     │    (Groq/OpenRouter, brain_reader SQL, Tavily)    ├─ Find pending: joins
+     ├─ unknown  → W4a owner ask (no reply intake yet)  │  mm_posts (postgres_fdw
+     └─ remember → W4b teach with approval               │  → mattermost.posts) to
+                 ├─ classifies department, @mentions     │  resolve the reply's
+                 │  owner in #brain-alerts               │  thread root, matches
+                 ├─ saves pending_approvals row          │  pending_approvals,
+                 │  (keyed by ask post id)               │  excludes the bot
+                 └─ reply loops back through W8 ─────────┘
+                      approve → status=approved  → W4b → W1s store in memory
+                      reject  → status=rejected   → W4b → "memory stays" reply
+                      other   → "reply approve or reject" (threaded)
                                         │
                                         ▼
-                                  Postgres (internal :5433)
+                          Postgres (internal :5433)
+                          atliq_brain ── mm_posts FDW ──▶ mattermost DB
 ```
 
 | Service       | Access                                              | Port        |
@@ -78,15 +95,17 @@ docker compose exec -T postgres psql -U $POSTGRES_USER -d $POSTGRES_DB < "../02 
 
 ## Workflows to import
 
-15 workflow JSONs in `05 n8n workflows (import these)/`. Import order (helpers first):
-W1b, W1s, W2s → W3 → W4a, W4b, W5b → W0, W1, W2, W4c, W5, W6, W6b, W7.
+16 workflow JSONs in `05 n8n workflows (import these)/`. Import order (helpers first):
+W1b, W1s, W2s → W3 → W4a, W4b, W5b → W0, W1, W2, W4c, W5, W6, W6b, W7 → W8.
+
+Wiring: Mattermost webhook `@atliq-brain` (#sales) → W2 → {question: W3 agent | unknown: W4a owner ask | remember: W4b teach}. W4b posts the ask to #brain-alerts and saves a `pending_approvals` row; replies flow through webhook `approval-intake` (#brain-alerts) → W8 → W4b(action=approve|reject) → W1s store / decline. Scheduled: W1 hourly, W4c Friday, W6 Monday, W6b nightly (calls W3). W5 exposes everything over MCP.
 
 ## Key design decisions
 
 - **Role-based access**: workflow looks up asker role from `people` table (never the AI). Unknown = `intern`.
 - **RLS**: all tables have Row Level Security. `brain_reader` role is SELECT-only on sales tables, 5s timeout.
 - **Conflict resolution**: newer > official > chat > plan. Owner-approved memory = official.
-- **Self-improvement**: NO_ANSWER → DM dept owner → store answer. "remember" → classify dept → owner approve → store.
+- **Self-improvement**: NO_ANSWER → W4a owner ask → store answer (reply intake not built yet). "remember" → classify dept → @mention owner in #brain-alerts → `pending_approvals` row (keyed by ask post id) → owner replies *approve*/*reject* in-thread → W8 intake → W4b stores or declines. Only `department_owners.owner_slack_id` can decide; the `status='pending'` guard makes duplicate replies no-ops.
 - **LLM generic**: all model refs are `REPLACE_WITH_YOUR_MODEL`, credential `LLM API`, node `LLM Chat Model`.
 - **MCP server**: generic — works with OpenCode or any MCP client. Source value `mcp`.
 
@@ -100,7 +119,14 @@ W1b, W1s, W2s → W3 → W4a, W4b, W5b → W0, W1, W2, W4c, W5, W6, W6b, W7.
 
 Project-specific skills in `.vibe/skills/`:
 
+- `n8n-mcp-workflow-edit` — live workflow edits via n8n-mcp: validate → atomic update → publish (draft-vs-active trap)
+- `kit-workflow-sync` — export live workflows, scrub credentials to `REPLACE_WITH_*`, overwrite kit JSONs
+- `mattermost-approval-flows` — the built approve/reject reply intake (W4b → pending_approvals → W8)
+- `mattermost-setup` — container, database-first, bot, both outgoing webhooks
+- `n8n-credentials` — exact credential names/types the workflows expect
+- `workflow-import-order` — dependency graph for importing the 16 JSONs
 - `n8n-workflow-migrate` — Slack→Mattermost conversion, LLM generic-ification
+- `cloudflare-tunnel-setup` — tunnel, hostnames, DNS, bad-gateway debugging
 - `docker-compose-splitter` — per-VM compose files
 - `git-secret-scrubber` — filter-repo secret removal
 - `pgvector-enterprise-setup` — DB setup, RLS, backups
@@ -116,6 +142,7 @@ Kanban board: <https://github.com/users/giannis198/projects/7>
 - Mattermost database must be created manually (`CREATE DATABASE mattermost;`)
 - Cloudflare tunnel Service URL must be `http://caddy:80` (not `caddy:5678`)
 - HTML guides still reference old demo stack (Supabase/ngrok/Claude cloud)
-- Approval flows (sendAndWait) need rebuild for Mattermost (HTTP + Webhook)
+- Reply intake: **built and tested for the teach path** (W4b ↔ W8, see `mattermost-approval-flows`). Still open: W4a owner-ask answers, W5b decision approvals, and W7 exit-interview saves post asks to #brain-alerts but insert no `pending_approvals` row — their `Approved?`/save branches stay dormant until extended (insert rows with `kind` + add a W8 branch). Ask-timeout/expiry sweeps are not implemented; stale `pending` rows persist.
+- Mentions and asker lookup need **Mattermost user ids** in `people.slack_user_id` and `department_owners.owner_slack_id` (seed sample still says "fill in Slack accounts")
 - Per-service compose split not yet done (ticket #10)
 - Production branch not yet created (ticket #17)

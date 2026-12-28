@@ -1,5 +1,11 @@
 {
+  "updatedAt": "2026-12-27T18:53:41.434Z",
+  "createdAt": "2026-12-21T20:39:52.988Z",
+  "id": "ij3gb8DNqCZMDyNw",
   "name": "W5b Act: log decision with approval (sub-workflow)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {
@@ -20,13 +26,13 @@
           ]
         }
       },
-      "id": "fcf832d8-749f-54a0-856e-bfce8b71f342",
+      "id": "a0beaf6e-6e52-455a-a2b3-dadcc8c575af",
       "name": "When called",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        304
+        -160,
+        80
       ]
     },
     {
@@ -37,38 +43,35 @@
           "queryBatching": "independently"
         }
       },
-      "id": "162eb0d2-ad5e-58f5-96b4-f5295cf13701",
+      "id": "92b86571-78e1-4df5-8ce6-06b925f86d5c",
       "name": "Find the COO",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        240,
-        304
+        112,
+        80
       ],
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
     },
     {
       "parameters": {
-        "operation": "create",
-        "user": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $json.coo_slack_id }}"
-        },
-        "message": "=*Decision to log* (requested from MCP client by {{ $('When called').item.json.proposed_by || 'someone' }}):\n\n*{{ $('When called').item.json.title }}*\n{{ $('When called').item.json.detail }}\n\nApprove to save it to the decision log and company memory.\n\n_Reply in this thread with your response._"
+        "channelId": "={{ $json.alerts_channel_id }}",
+        "message": "=<@{{ $json.coo_slack_id }}> *Decision to log* (requested from MCP client by {{ $('When called').item.json.proposed_by || 'someone' }}):\n\n*{{ $('When called').item.json.title }}*\n{{ $('When called').item.json.detail }}\n\nApprove to save it to the decision log and company memory.\n\n_Reply in this thread with your response._",
+        "attachments": [],
+        "otherOptions": {}
       },
-      "id": "9a35ab3a-65a8-5508-82ab-81821d1ece87",
+      "id": "3b2d915c-0131-4a14-b430-6d27bb78eed6",
       "name": "Ask the COO to approve",
       "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
+      "typeVersion": 1,
       "position": [
-        480,
-        304
+        336,
+        80
       ],
       "webhookId": "980e5d61-ff25-48a7-839b-750efadd1ea4",
       "credentials": {
@@ -84,7 +87,7 @@
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "loose",
+            "typeValidation": "strict",
             "version": 2
           },
           "conditions": [
@@ -103,13 +106,13 @@
         },
         "options": {}
       },
-      "id": "635d0125-0282-5b8f-8603-64c5b7b63e03",
+      "id": "ac726d1f-36ef-4867-9591-ccd590af6b46",
       "name": "Approved?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        720,
-        304
+        208,
+        -112
       ]
     },
     {
@@ -121,17 +124,17 @@
           "queryReplacement": "={{ [ $('When called').item.json.title, $('When called').item.json.detail, $('When called').item.json.department || 'leadership', $('When called').item.json.proposed_by, $('Find the COO').item.json.coo_name ] }}"
         }
       },
-      "id": "f82d1f6c-489d-5d9b-93ed-c830d5e9dec2",
+      "id": "e1df67be-5ead-4dec-a24b-f263b7c56ae2",
       "name": "Save decision",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        960,
-        208
+        432,
+        -208
       ],
       "credentials": {
         "postgres": {
-          "id": "uGNk9z8FSgJaZrmj",
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
         }
       }
@@ -141,13 +144,13 @@
         "mode": "runOnceForEachItem",
         "jsCode": "const q = $('When called').item.json;\nconst READERS = { product: 'all', company: 'all', hr: 'all', sales: 'all', marketing: 'marketing,sales,leadership', finance: 'finance,leadership', leadership: 'leadership' };\nconst dept = (q.department || 'leadership').toLowerCase();\nconst today = new Date().toISOString().slice(0, 10);\nreturn { json: {\n  text: `Decision (${today}): ${q.title}\\n${q.detail || ''}\\nApproved by ${$('Find the COO').item.json.coo_name}.`,\n  metadata: { source: 'decision', source_id: `decision:${$json.id}`, title: `Decision: ${q.title}`, url: '',\n    department: dept, readers: READERS[dept] || 'leadership', doc_type: 'official', updated_at: today },\n} };"
       },
-      "id": "ac22d3b2-e30c-5527-856e-dc1c4cb4aca7",
+      "id": "437520f3-c61b-4a2a-8172-d5a69fce7e51",
       "name": "Make memory",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1200,
-        208
+        656,
+        -208
       ]
     },
     {
@@ -155,40 +158,36 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "atliqW1sStoreMem",
+          "value": "DBkhqsVX0aD9h7eo",
           "cachedResultName": "W1s Store in memory (sub-workflow)"
         },
         "options": {
           "waitForSubWorkflow": true
         }
       },
-      "id": "56b09c57-1b31-5477-b431-17fef4368e6f",
+      "id": "253aa119-daf6-4871-b7c4-978f9796ef2f",
       "name": "Store in memory",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1440,
-        208
+        880,
+        -208
       ]
     },
     {
       "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "={{ $('Find the COO').item.json.leadership_channel_id }}"
-        },
-        "text": "=:white_check_mark: *Decision logged:* {{ $('When called').item.json.title }}\n{{ $('When called').item.json.detail }}\n_Approved by {{ $('Find the COO').item.json.coo_name }}. Requested from MCP client._",
+        "channelId": "={{ $('Find the COO').item.json.leadership_channel_id }}",
+        "message": "=:white_check_mark: *Decision logged:* {{ $('When called').item.json.title }}\n{{ $('When called').item.json.detail }}\n_Approved by {{ $('Find the COO').item.json.coo_name }}. Requested from MCP client._",
+        "attachments": [],
         "otherOptions": {}
       },
-      "id": "ee1f80bd-0d87-50b7-8b49-693fe8201007",
+      "id": "c0b2d75a-2465-48f7-9483-ce2ac7808482",
       "name": "Announce in #leadership",
       "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 2.7,
+      "typeVersion": 1,
       "position": [
-        1680,
-        208
+        1104,
+        -208
       ],
       "webhookId": "43e82933-a63f-44fe-8b68-4cd24d517c70",
       "credentials": {
@@ -202,13 +201,13 @@
       "parameters": {
         "jsCode": "return [{ json: { result: 'Approved by the COO and logged. It is announced in #leadership and saved to company memory.' } }];"
       },
-      "id": "1eba0bbb-864c-563c-b369-d601100dcc2f",
+      "id": "73a5d4d7-62bb-4f80-ad45-cc8713a3a524",
       "name": "Result for MCP client",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
-        208
+        1328,
+        -208
       ],
       "executeOnce": true
     },
@@ -216,45 +215,35 @@
       "parameters": {
         "jsCode": "return [{ json: { result: 'The COO did not approve, or did not answer within 10 minutes. Nothing was logged.' } }];"
       },
-      "id": "254e42fb-443d-5696-a4ae-0db47168c216",
+      "id": "691732cf-f76f-4e0c-a5d0-f48b1cfa4375",
       "name": "Result for MCP client (rejected)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        448
+        432,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { result: 'The ask was posted to #brain-alerts for the COO. Approval replies cannot be collected yet (reply-intake TODO), so nothing was logged. Re-run once intake is built.' } }];"
+      },
+      "id": "05dd66de-7046-4217-9ca5-f9ffa79c47b3",
+      "name": "Result for MCP client (pending)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        80
       ]
     }
   ],
-  "pinData": {},
   "connections": {
     "When called": {
       "main": [
         [
           {
             "node": "Find the COO",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Find the COO": {
-      "main": [
-        [
-          {
-            "node": "Ask the COO to approve",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Ask the COO to approve": {
-      "main": [
-        [
-          {
-            "node": "Approved?",
             "type": "main",
             "index": 0
           }
@@ -301,6 +290,17 @@
         ]
       ]
     },
+    "Find the COO": {
+      "main": [
+        [
+          {
+            "node": "Ask the COO to approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Store in memory": {
       "main": [
         [
@@ -322,18 +322,84 @@
           }
         ]
       ]
+    },
+    "Ask the COO to approve": {
+      "main": [
+        [
+          {
+            "node": "Result for MCP client (pending)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "errorWorkflow": "3a0GzscWphrHWB1P",
+    "availableInMCP": true
   },
-  "versionId": "edbcc9d4-014a-4f5d-88b4-0470a860c892",
-  "nodeGroups": [],
-  "id": "atliqW5bLogDecsn",
-  "tags": []
+  "staticData": null,
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "nodeGroups": [
+    {
+      "id": "6587677f-f4a4-4752-a294-b7b0cfbc9940",
+      "name": "Resolve COO and post the ask",
+      "nodeIds": [
+        "92b86571-78e1-4df5-8ce6-06b925f86d5c",
+        "3b2d915c-0131-4a14-b430-6d27bb78eed6"
+      ],
+      "description": "Query picks the COO and brain_config, ask posts to #brain-alerts"
+    },
+    {
+      "id": "b180867a-8884-4ce9-a950-0d6483f4f5eb",
+      "name": "Approval branch (awaits reply intake)",
+      "nodeIds": [
+        "ac726d1f-36ef-4867-9591-ccd590af6b46",
+        "e1df67be-5ead-4dec-a24b-f263b7c56ae2",
+        "437520f3-c61b-4a2a-8172-d5a69fce7e51",
+        "253aa119-daf6-4871-b7c4-978f9796ef2f",
+        "c0b2d75a-2465-48f7-9483-ce2ac7808482",
+        "73a5d4d7-62bb-4f80-ad45-cc8713a3a524",
+        "691732cf-f76f-4e0c-a5d0-f48b1cfa4375"
+      ],
+      "description": "Saves and announces once approval replies can be collected"
+    }
+  ],
+  "pinData": {},
+  "versionId": "fafac92b-f316-4b70-a6de-80826e9b046d",
+  "activeVersionId": "5460cc3f-2a65-44ed-9122-3b2950a96ef2",
+  "versionCounter": 18,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:39:52.990Z",
+      "createdAt": "2026-12-21T20:39:52.990Z",
+      "role": "workflow:owner",
+      "workflowId": "ij3gb8DNqCZMDyNw",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
 }

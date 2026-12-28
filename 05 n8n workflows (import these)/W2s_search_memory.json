@@ -1,5 +1,11 @@
 {
+  "updatedAt": "2026-12-26T10:12:18.428Z",
+  "createdAt": "2026-12-21T20:36:50.068Z",
+  "id": "yEqoZxDtC4TG8Rbc",
   "name": "W2s Search memory with access check (sub-workflow)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
   "nodes": [
     {
       "parameters": {
@@ -14,42 +20,37 @@
           ]
         }
       },
-      "id": "2c16304d-978f-5797-8b56-9bd57e3dde4b",
+      "id": "40dc038e-c894-4e83-9e4a-9ae250116498",
       "name": "When called by the agent",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        304
+        1296,
+        336
       ]
     },
     {
       "parameters": {
         "mode": "load",
-        "tableName": {
-          "__rl": true,
-          "mode": "list",
-          "value": "documents",
-          "cachedResultName": "documents"
-        },
+        "tableName": "documents",
         "prompt": "={{ $json.query }}",
+        "topK": 20,
         "options": {
           "columnNames": {
-            "idColumnName": "id",
-            "contentColumnName": "content",
-            "metadataColumnName": "metadata",
-            "embeddingColumnName": "embedding"
-          }
-        },
-        "topK": 20
+            "values": {
+              "contentColumnName": "content"
+            }
+          },
+          "skipInitializationCheck": true
+        }
       },
-      "id": "6365d9cc-7747-5cd5-bc3e-4e7502b1846e",
+      "id": "866131b0-fd43-4f5e-8339-6844129b23d7",
       "name": "Search what this person can see",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.1,
       "position": [
-        240,
-        304
+        1520,
+        336
       ],
       "alwaysOutputData": true,
       "credentials": {
@@ -61,17 +62,17 @@
     },
     {
       "parameters": {},
-      "id": "017ad0a3-465c-5fd0-b2ab-bb647118b900",
+      "id": "973c4ec5-bff6-4aa8-a24a-f744520e20c8",
       "name": "Gemini embeddings",
       "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
       "typeVersion": 1,
       "position": [
-        272,
-        528
+        1592,
+        568
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "Lw78G6GqzMMJu6LY",
+          "id": "REPLACE_WITH_GEMINI_CREDENTIAL_ID",
           "name": "Google Gemini API"
         }
       }
@@ -80,42 +81,37 @@
       "parameters": {
         "jsCode": "// n8n Code node · W2s Search memory · \"Collect allowed\"\n// Input: unfiltered vector search results (topK=20).\n// Filter by the asker's role (readers field), keep top 8 by score.\n// Output: one item { allowed: [...] }.\nconst role = $('When called by the agent').first().json.role;\nconst allowed = [];\nfor (const it of $input.all()) {\n  const d = it.json.document;\n  if (!d) continue;\n  const m = d.metadata || {};\n  const readers = String(m.readers || '').split(',').map(s => s.trim());\n  if (readers.includes('all') || readers.includes(role)) {\n    allowed.push({\n      key: (m.source_id || '') + '|' + d.pageContent.slice(0, 80),\n      title: m.title, url: m.url, doc_type: m.doc_type, updated_at: m.updated_at,\n      department: m.department, text: d.pageContent, score: it.json.score,\n    });\n  }\n}\nallowed.sort((a, b) => b.score - a.score);\nreturn [{ json: { allowed: allowed.slice(0, 8) } }];\n"
       },
-      "id": "b5225661-d56f-5e4f-bec0-a22b9e42a433",
+      "id": "cd75c14a-966a-484e-a79e-6c00dcbb4dce",
       "name": "Collect allowed",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        480,
-        304
+        1872,
+        336
       ]
     },
     {
       "parameters": {
         "mode": "load",
-        "tableName": {
-          "__rl": true,
-          "mode": "list",
-          "value": "documents",
-          "cachedResultName": "documents"
-        },
+        "tableName": "documents",
         "prompt": "={{ $('When called by the agent').first().json.query }}",
         "topK": 6,
         "options": {
           "columnNames": {
-            "idColumnName": "id",
-            "contentColumnName": "content",
-            "metadataColumnName": "metadata",
-            "embeddingColumnName": "embedding"
-          }
+            "values": {
+              "contentColumnName": "content"
+            }
+          },
+          "skipInitializationCheck": true
         }
       },
-      "id": "c25136b8-d3f1-59e8-8b60-212be1479111",
+      "id": "120998ee-b33e-4ade-b6be-7afb7d5956e4",
       "name": "Search everything (count only)",
       "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
       "typeVersion": 1.1,
       "position": [
-        720,
-        304
+        2096,
+        336
       ],
       "alwaysOutputData": true,
       "credentials": {
@@ -127,17 +123,17 @@
     },
     {
       "parameters": {},
-      "id": "58be7aa0-dbb2-5a89-ad24-8098f0de7caa",
+      "id": "ea86a9c1-4be7-4293-a06a-5460a49d2b28",
       "name": "Gemini embeddings (2)",
       "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
       "typeVersion": 1,
       "position": [
-        752,
-        528
+        2168,
+        568
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "Lw78G6GqzMMJu6LY",
+          "id": "REPLACE_WITH_GEMINI_CREDENTIAL_ID",
           "name": "Google Gemini API"
         }
       }
@@ -146,13 +142,13 @@
       "parameters": {
         "jsCode": "// n8n Code node · W2s Search memory · \"Build answer for the agent\"\n// Mode: Run Once for All Items\n// Input: results of the UNFILTERED search (used only to count what the asker\n//        can't see). The filtered results were saved by \"Collect allowed\".\n// Output: one item { response } that the AI Agent reads as the tool result.\n// The agent never sees restricted text. It only learns which departments\n// hold matching documents it can't access, so it can say who to ask.\n\nconst allowed = $('Collect allowed').first().json.allowed;\nconst role = $('When called by the agent').first().json.role;\nconst MIN_SCORE = 0.55;   // tune after testing with your embedding model\n\nconst seen = new Set(allowed.map(a => a.key));\nconst restricted = {};\nfor (const it of $input.all()) {\n  const d = it.json.document;\n  if (!d || (it.json.score ?? 0) < MIN_SCORE) continue;\n  const key = (d.metadata?.source_id || '') + '|' + d.pageContent.slice(0, 80);\n  if (seen.has(key)) continue;\n  const readers = String(d.metadata?.readers || '').split(',').map(s => s.trim());\n  if (readers.includes('all') || readers.includes(role)) continue; // they may read it; it only ranked lower\n  const dept = d.metadata?.department || 'another';\n  restricted[dept] = (restricted[dept] || 0) + 1;\n}\n\nlet response = '';\nif (allowed.length) {\n  response += allowed.map((a, n) =>\n    `[${n + 1}] ${a.title} (${a.doc_type}, ${a.updated_at}) ${a.url}\\n${a.text}`).join('\\n\\n');\n} else {\n  response += 'No matching documents this person can see.';\n}\nconst depts = Object.keys(restricted);\nif (depts.length) {\n  response += `\\n\\nACCESS NOTE: there are also matching documents in ${depts.join(', ')} that this person can't open. ` +\n    `Do not guess their content. Reply politely and never mention the person's role or access level. Say the information sits with the ${depts.join(' / ')} team, so you can't share it here, and name who can help.`;\n}\nreturn [{ json: { response } }];\n"
       },
-      "id": "d16ec63d-a0fc-50b5-9511-60efc7745cb5",
+      "id": "0e4afd55-0e92-43d9-a62a-a208165e73bd",
       "name": "Build answer for the agent",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        304
+        2448,
+        336
       ]
     },
     {
@@ -162,17 +158,16 @@
         "width": 560,
         "color": 7
       },
-      "id": "5f953b92-cc23-5ced-99eb-49d9e02a3112",
+      "id": "fb1fd83f-a272-4168-acb4-66d07caa3aad",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -48,
-        32
+        1248,
+        64
       ]
     }
   ],
-  "pinData": {},
   "connections": {
     "When called by the agent": {
       "main": [
@@ -241,16 +236,46 @@
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "atliqW1bAlerts00"
+    "errorWorkflow": "3a0GzscWphrHWB1P",
+    "availableInMCP": true
   },
-  "versionId": "e4fcef02-c87d-46ba-8fc1-f63bfacb2b45",
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
   "nodeGroups": [],
-  "id": "atliqW2sSearch00",
-  "tags": []
+  "pinData": {},
+  "versionId": "992af97e-0ed7-4cca-99db-d4aa7e34c827",
+  "activeVersionId": "992af97e-0ed7-4cca-99db-d4aa7e34c827",
+  "versionCounter": 8,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-21T20:36:50.070Z",
+      "createdAt": "2026-12-21T20:36:50.070Z",
+      "role": "workflow:owner",
+      "workflowId": "yEqoZxDtC4TG8Rbc",
+      "projectId": "Z74xfdMGYmKAfP01",
+      "project": {
+        "updatedAt": "2026-12-21T12:16:25.979Z",
+        "createdAt": "2026-12-21T11:59:51.912Z",
+        "id": "Z74xfdMGYmKAfP01",
+        "name": "giannis tourkos <tourkidisgiannis@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "855799a1-0f15-4a68-81a1-03e3aa70f5a0"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "Version 992af97e",
+    "description": ""
+  }
 }
