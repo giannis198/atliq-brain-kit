@@ -525,6 +525,58 @@
         896
       ],
       "webhookId": "a1b2c3d4-e5f6-4a7b-8c9d-000011112222"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=http://mattermost:8065/api/v4/posts/{{ $('Parse reply').first().json.post_id }}/patch",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "mattermostApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: `@${$('Find pending').first().json.owner_name}  ${$('Find pending').first().json.payload.asker_name} wants AtliQ Brain to remember:\\n\\n*${$('Find pending').first().json.payload.fact}*\\n\\n✅ **Approved** by ${$('Find pending').first().json.owner_name} — memory updated.`, props: { attachments: [] } }) }}",
+        "options": {}
+      },
+      "id": "aa11bb22-cc33-44dd-88ee-111111111111",
+      "name": "Update ask message (approved)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2320,
+        576
+      ],
+      "credentials": {
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=http://mattermost:8065/api/v4/posts/{{ $('Parse reply').first().json.post_id }}/patch",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "mattermostApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: `@${$('Find pending').first().json.owner_name}  ${$('Find pending').first().json.payload.asker_name} wants AtliQ Brain to remember:\\n\\n*${$('Find pending').first().json.payload.fact}*\\n\\n❌ **Rejected** by ${$('Find pending').first().json.owner_name} — memory not changed.`, props: { attachments: [] } }) }}",
+        "options": {}
+      },
+      "id": "aa11bb22-cc33-44dd-88ee-222222222222",
+      "name": "Update ask message (rejected)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2320,
+        768
+      ],
+      "credentials": {
+        "mattermostApi": {
+          "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
+          "name": "Mattermost"
+        }
+      }
     }
   ],
   "connections": {
@@ -647,6 +699,28 @@
           }
         ]
       ]
+    },
+    "Store the fact (W4b)": {
+      "main": [
+        [
+          {
+            "node": "Update ask message (approved)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decline the fact (W4b)": {
+      "main": [
+        [
+          {
+            "node": "Update ask message (rejected)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -688,9 +762,9 @@
     }
   ],
   "pinData": {},
-  "versionId": "5b75c40d-5896-4c4f-9396-c2fbe930abed",
-  "activeVersionId": "5b75c40d-5896-4c4f-9396-c2fbe930abed",
-  "versionCounter": 16,
+  "versionId": "c26bb7c3-76f7-4342-bd1a-5c0567d274ca",
+  "activeVersionId": "c26bb7c3-76f7-4342-bd1a-5c0567d274ca",
+  "versionCounter": 17,
   "triggerCount": 2,
   "sourceWorkflowId": null,
   "tags": [],
