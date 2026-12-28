@@ -26,7 +26,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const b = item.json.body || item.json.event || item.json;\n  if (!b.user_id || !b.post_id) continue;\n  out.push({ json: {\n    text: String(b.text || '').trim(),\n    post_id: String(b.post_id),\n    user_id: String(b.user_id),\n    channel_id: String(b.channel_id || ''),\n  }});\n}\nreturn out;"
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const b = item.json.body || item.json;\n\n  // Button action payload (Mattermost interactive message)\n  const ctx = b.context || {};\n  if (ctx.action && b.post_id && b.user_id) {\n    out.push({ json: {\n      text: String(ctx.action).trim(),\n      post_id: String(b.post_id),\n      user_id: String(b.user_id),\n      channel_id: String(b.channel_id || ''),\n      from_button: true,\n    }});\n    continue;\n  }\n\n  // Reply webhook payload\n  if (!b.user_id || !b.post_id) continue;\n  out.push({ json: {\n    text: String(b.text || '').trim(),\n    post_id: String(b.post_id),\n    user_id: String(b.user_id),\n    channel_id: String(b.channel_id || ''),\n    from_button: false,\n  }});\n}\nreturn out;"
       },
       "id": "9e8028a3-c9b7-485e-b886-86da5c016c10",
       "name": "Parse reply",
@@ -507,6 +507,24 @@
         752,
         320
       ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "approval-action",
+        "options": {},
+        "responseMode": "onReceived",
+        "responseData": "allEntries"
+      },
+      "id": "b1c2d3e4-f5a6-47b8-9c0d-111122223333",
+      "name": "When button clicked",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        896
+      ],
+      "webhookId": "a1b2c3d4-e5f6-4a7b-8c9d-000011112222"
     }
   ],
   "connections": {
@@ -618,6 +636,17 @@
           }
         ]
       ]
+    },
+    "When button clicked": {
+      "main": [
+        [
+          {
+            "node": "Parse reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -659,10 +688,10 @@
     }
   ],
   "pinData": {},
-  "versionId": "b25389ad-310e-418e-ba43-917a67a32118",
-  "activeVersionId": "b25389ad-310e-418e-ba43-917a67a32118",
-  "versionCounter": 16,
-  "triggerCount": 1,
+  "versionId": "082b8094-fb44-4b86-bc42-1a243e8775be",
+  "activeVersionId": "082b8094-fb44-4b86-bc42-1a243e8775be",
+  "versionCounter": 17,
+  "triggerCount": 2,
   "sourceWorkflowId": null,
   "tags": [],
   "shared": [

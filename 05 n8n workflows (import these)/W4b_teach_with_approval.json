@@ -127,20 +127,23 @@
     },
     {
       "parameters": {
-        "channelId": "={{ $('Config').first().json.alerts_channel_id }}",
-        "message": "=@{{ $('Find owner').item.json.owner_name }}  {{ $('When called').item.json.asker_name }} wants AtliQ Brain to remember:\n\n*{{ $('When called').item.json.fact }}*\n\nApprove to update company memory.\n\n_Reply in this thread with *approve* or *reject*._",
-        "attachments": [],
-        "otherOptions": {}
+        "method": "POST",
+        "url": "http://mattermost:8065/api/v4/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "mattermostApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel_id: $('Config').first().json.alerts_channel_id, message: `@${$('Find owner').item.json.owner_name}  ${$('When called').item.json.asker_name} wants AtliQ Brain to remember:\\n\\n*${$('When called').item.json.fact}*\\n\\nApprove to update company memory.`, props: { attachments: [{ actions: [ { id: 'approve', name: '\\u2705 Approve', type: 'button', style: 'primary', integration: { url: 'http://n8n:5678/webhook/approval-action', context: { action: 'approve' } } }, { id: 'reject', name: '\\u274c Reject', type: 'button', style: 'danger', integration: { url: 'http://n8n:5678/webhook/approval-action', context: { action: 'reject' } } } ] }] } }) }}",
+        "options": {}
       },
       "id": "a04beea5-719e-4928-9e76-3fd9cda13649",
       "name": "Ask owner to approve",
-      "type": "n8n-nodes-base.mattermost",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         2688,
         1248
       ],
-      "webhookId": "90a8d85d-d5ae-4e09-b267-803fad297078",
       "credentials": {
         "mattermostApi": {
           "id": "REPLACE_WITH_MATTERMOST_CREDENTIAL_ID",
@@ -624,9 +627,9 @@
     }
   ],
   "pinData": {},
-  "versionId": "d431c078-d727-4e49-90f7-4e3b36a9d9a9",
-  "activeVersionId": "d431c078-d727-4e49-90f7-4e3b36a9d9a9",
-  "versionCounter": 63,
+  "versionId": "32cf91f2-9411-4e34-8fe0-c63b391f9243",
+  "activeVersionId": "32cf91f2-9411-4e34-8fe0-c63b391f9243",
+  "versionCounter": 64,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": [],
