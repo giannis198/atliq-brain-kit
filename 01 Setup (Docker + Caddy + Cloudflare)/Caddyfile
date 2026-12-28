@@ -11,7 +11,16 @@
     reverse_proxy n8n:5678
 }
 
-# Fallback
+# Fallback (also used for internal docker calls, e.g. n8n -> caddy)
 :80 {
+    # Proxy OpenCode Go for n8n (injects required x-opencode-session header)
+    handle_path /opencode-go/* {
+        rewrite * /inference/go{path}
+        reverse_proxy https://opencode.ai {
+            header_up Host {upstream_hostport}
+            header_up x-opencode-session "n8n-atliq-brain"
+        }
+    }
+
     reverse_proxy mattermost:8065
 }

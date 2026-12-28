@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T11:16:40.214Z",
+  "updatedAt": "2026-12-28T20:03:05.515Z",
   "createdAt": "2026-12-21T20:37:47.603Z",
   "id": "4YeKmH9uGKwwTPTZ",
   "name": "W4b Improve: teach with approval (sub-workflow)",
@@ -59,7 +59,7 @@
       "typeVersion": 1.7,
       "position": [
         1552,
-        1152
+        1168
       ]
     },
     {
@@ -73,7 +73,7 @@
       "typeVersion": 2,
       "position": [
         1904,
-        1152
+        1168
       ]
     },
     {
@@ -91,7 +91,7 @@
       "typeVersion": 2.8,
       "position": [
         2128,
-        1152
+        1168
       ],
       "credentials": {
         "postgres": {
@@ -115,7 +115,7 @@
       "typeVersion": 1,
       "position": [
         2464,
-        1232
+        1248
       ],
       "webhookId": "852237b8-7e99-4e4e-80ef-dba1dd5e1ea1",
       "credentials": {
@@ -128,7 +128,7 @@
     {
       "parameters": {
         "channelId": "={{ $('Config').first().json.alerts_channel_id }}",
-        "message": "=<@{{ $('Find owner').item.json.owner_slack_id }}> {{ $('When called').item.json.asker_name }} wants AtliQ Brain to remember:\n\n*{{ $('When called').item.json.fact }}*\n\nApprove to update company memory.\n\n_Reply in this thread with *approve* or *reject*._",
+        "message": "=@{{ $('Find owner').item.json.owner_name }}  {{ $('When called').item.json.asker_name }} wants AtliQ Brain to remember:\n\n*{{ $('When called').item.json.fact }}*\n\nApprove to update company memory.\n\n_Reply in this thread with *approve* or *reject*._",
         "attachments": [],
         "otherOptions": {}
       },
@@ -138,7 +138,7 @@
       "typeVersion": 1,
       "position": [
         2688,
-        1232
+        1248
       ],
       "webhookId": "90a8d85d-d5ae-4e09-b267-803fad297078",
       "credentials": {
@@ -292,28 +292,6 @@
     },
     {
       "parameters": {
-        "model": "openrouter/free",
-        "options": {
-          "temperature": 0
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
-      "typeVersion": 1,
-      "position": [
-        1624,
-        1384
-      ],
-      "id": "582deef6-7947-421f-9a89-578f68affbde",
-      "name": "LLM Chat Model",
-      "credentials": {
-        "openRouterApi": {
-          "id": "REPLACE_WITH_OPENROUTER_CREDENTIAL_ID",
-          "name": "OpenRouter account"
-        }
-      }
-    },
-    {
-      "parameters": {
         "operation": "executeQuery",
         "query": "select * from brain_config where id = 1;",
         "options": {
@@ -381,7 +359,7 @@
       "typeVersion": 2,
       "position": [
         2912,
-        1232
+        1248
       ]
     },
     {
@@ -399,12 +377,38 @@
       "typeVersion": 2.8,
       "position": [
         3136,
-        1232
+        1248
       ],
       "credentials": {
         "postgres": {
           "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
           "name": "Postgres (admin)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "iceman-contributor-free",
+          "mode": "list",
+          "cachedResultName": "iceman-contributor-free"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1600,
+        1392
+      ],
+      "id": "0d90bbd5-9cb6-4426-90b7-727287bbddda",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CREDENTIAL_ID",
+          "name": "Opencode Go"
         }
       }
     }
@@ -456,17 +460,6 @@
           {
             "node": "Store in memory",
             "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "LLM Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Which department owns this?",
-            "type": "ai_languageModel",
             "index": 0
           }
         ]
@@ -566,6 +559,17 @@
           }
         ]
       ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Which department owns this?",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -579,7 +583,8 @@
   "staticData": null,
   "meta": {
     "aiBuilderAssisted": true,
-    "builderVariant": "mcp"
+    "builderVariant": "mcp",
+    "templateCredsSetupCompleted": true
   },
   "nodeGroups": [
     {
@@ -597,10 +602,10 @@
       "id": "b538b4dc-2aa6-4316-b6ef-6fedc858d196",
       "name": "Classify the fact",
       "nodeIds": [
-        "582deef6-7947-421f-9a89-578f68affbde",
         "72b40f70-9cc3-4537-8627-e77a18e2486d",
         "c2999686-cf00-4958-9a23-2e8a6c6b0dc1",
-        "04323976-b6b6-4ee3-ac12-1d6c4c5eccae"
+        "04323976-b6b6-4ee3-ac12-1d6c4c5eccae",
+        "0d90bbd5-9cb6-4426-90b7-727287bbddda"
       ],
       "description": "LLM picks the owning department, query resolves its owner"
     },
@@ -619,9 +624,9 @@
     }
   ],
   "pinData": {},
-  "versionId": "b6f33865-fff8-4bab-b907-9be959aeca8d",
-  "activeVersionId": "deb24e2c-3abe-414b-a15b-c3bb6be61403",
-  "versionCounter": 53,
+  "versionId": "d431c078-d727-4e49-90f7-4e3b36a9d9a9",
+  "activeVersionId": "d431c078-d727-4e49-90f7-4e3b36a9d9a9",
+  "versionCounter": 63,
   "triggerCount": 0,
   "sourceWorkflowId": null,
   "tags": [],
@@ -646,7 +651,7 @@
     }
   ],
   "versionMetadata": {
-    "name": null,
-    "description": null
+    "name": "Version d431c078",
+    "description": ""
   }
 }
