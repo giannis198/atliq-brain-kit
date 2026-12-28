@@ -514,7 +514,7 @@
         "path": "approval-action",
         "options": {},
         "responseMode": "onReceived",
-        "responseData": "allEntries"
+        "responseData": "noData"
       },
       "id": "b1c2d3e4-f5a6-47b8-9c0d-111122223333",
       "name": "When button clicked",
@@ -688,9 +688,9 @@
     }
   ],
   "pinData": {},
-  "versionId": "082b8094-fb44-4b86-bc42-1a243e8775be",
-  "activeVersionId": "082b8094-fb44-4b86-bc42-1a243e8775be",
-  "versionCounter": 17,
+  "versionId": "5b75c40d-5896-4c4f-9396-c2fbe930abed",
+  "activeVersionId": "5b75c40d-5896-4c4f-9396-c2fbe930abed",
+  "versionCounter": 16,
   "triggerCount": 2,
   "sourceWorkflowId": null,
   "tags": [],
